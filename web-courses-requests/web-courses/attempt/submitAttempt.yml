@@ -1,0 +1,22 @@
+info:
+  name: submitAttempt
+  type: http
+
+http:
+  method: POST
+  url: http://localhost:3000/attempt/submit
+  body:
+    type: json
+    data: |-
+      {
+        "userId": "1dd18053-e730-45d2-816f-c5634e74337b",
+        "exerciseId": "7c7bebd8-c353-4383-a5b1-19bf14d49325",
+        "optionId": "f6c9b0e1-faa3-4d4e-b52b-c2287141a7c2"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum LessonBlockType {
+  TEXT
+  EXERCISE
+}
+
+enum Exercise_Type {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  CODE
+}
+
+enum AttemptStatus {
+  PENDING
+  PASSED
+  FAILED
+  ERROR
+}
+
+model User {
+  id                  String                @id @default(uuid()) @db.Uuid
+  nickname            String
+  email               String                @unique
+  passwordHash        String
+  role                Role                  @default(USER)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  attempts            Attempt[]
+  lessonProgresses    LessonProgress[]
+  lessonBlockProgress LessonBlockProgress[]
+
+  @@map("Users")
+}
+
+model Course {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  modules Module[]
+
+  @@map("Courses")
+}
+
+model Module {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  position  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  courseId  String   @db.Uuid
+
+  lessons Lesson[]
+  course  Course   @relation(fields: [courseId], references: [id])
+
+  @@map("Modules")
+}
+
+model Lesson {
+  id             String           @id @default(uuid()) @db.Uuid
+  name           String
+  position       Int
+  description    String
+  moduleId       String           @db.Uuid
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  lessonBlocks   LessonBlock[]
+  lessonProgress LessonProgress[]
+  module         Module           @relation(fields: [moduleId], references: [id])
+
+  @@map("Lessons")
+}
+
+model LessonBlock {
+  id                  String                @id @default(uuid()) @db.Uuid
+  type                LessonBlockType       @default(TEXT)
+  content             String?
+  position            Int
+  lessonId            String                @db.Uuid
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  lesson              Lesson                @relation(fields: [lessonId], references: [id])
+  exerciseId          String?               @unique @db.Uuid
+  exercise            Exercise?             @relation(fields: [exerciseId], references: [id])
+  lessonBlockProgress LessonBlockProgress[]
+
+  @@map("Lesson_Blocks")
+}
+
+model Exercise {
+  id              String           @id @default(uuid()) @db.Uuid
+  title           String
+  description     String
+  type            Exercise_Type
+  explanation     String?
+  hint            String?
+  lessonBlock     LessonBlock?
+  attempts        Attempt[]
+  exerciseOptions ExerciseOption[]
+  tags            Tag[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@map("Exercises")
+}
+
+model Attempt {
+  id         String        @id @default(uuid()) @db.Uuid
+  answer     Json?
+  status     AttemptStatus @default(PENDING)
+  feedback   String?
+  exerciseId String        @db.Uuid
+  userId     String        @db.Uuid
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  exercise Exercise @relation(fields: [exerciseId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@map("Attempts")
+}
+
+model ExerciseOption {
+  id         String   @id @default(uuid()) @db.Uuid
+  option     String
+  position   Int
+  isValid    Boolean
+  exerciseId String   @db.Uuid
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@map("Exercise_Options")
+}
+
+model Tag {
+  id   String @id @default(uuid()) @db.Uuid
+  name String @unique
+
+  exercise Exercise[]
+
+  @@map("Tags")
+}
+
+model LessonProgress {
+  id              String @id @default(uuid()) @db.Uuid
+  progressPercent Int    @default(0)
+  lessonId        String @db.Uuid
+  userId          String @db.Uuid
+  user            User   @relation(fields: [userId], references: [id])
+  lesson          Lesson @relation(fields: [lessonId], references: [id])
+
+  @@unique([userId, lessonId])
+  @@map("Lesson_progress")
+}
+
+model LessonBlockProgress {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  blockId   String   @db.Uuid
+  CompletedAt DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id])
+  lessonBlock LessonBlock @relation(fields: [blockId], references: [id])
+
+  @@unique([userId, blockId])
+  @@map("Lesson_block_progress")
+}

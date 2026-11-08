@@ -1,0 +1,10 @@
+import { Module } from '@nestjs/common';
+import { LessonService } from './lesson.service.js';
+import { LessonController } from './lesson.controller.js';
+import { LessonProgressService } from './lesson-progress.service.js';
+
+@Module({
+  controllers: [LessonController],
+  providers: [LessonService, LessonProgressService],
+})
+export class LessonModule {}
