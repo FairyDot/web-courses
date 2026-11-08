@@ -62,6 +62,15 @@ export class LessonProgressService {
       },
     });
   }
-  async calculateLessonProgress() {}
-  async getLessonProgress() {}
+  async calculateLessonProgress(userId: string, lessonId: string) {
+    const totalBlocks = await this.prisma.lessonBlock.count({
+      where: { lessonId },
+    });
+    if (totalBlocks === 0) return 0;
+    const passedBlocks = await this.prisma.lessonBlockProgress.count({
+      where: { userId, lessonBlock: { lessonId } },
+    });
+
+    return Math.floor((passedBlocks / totalBlocks) * 100);
+  }
 }

@@ -1,12 +1,16 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Lesson } from '../generated/prisma/client.js';
+import { LessonProgressService } from './lesson-progress.service.js';
 
 @Injectable()
 export class LessonService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly progressService: LessonProgressService,
+  ) {}
 
-  async getLessonById(id: string) {
+  async getLessonById(id: string, userId: string) {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id },
       include: {
@@ -16,6 +20,11 @@ export class LessonService {
       },
     });
     if (!lesson) throw new NotFoundException('Урок не найден');
-    return lesson;
+
+    const progressPercent = await this.progressService.calculateLessonProgress(
+      userId,
+      id,
+    );
+    return { lesson, progressPercent };
   }
 }

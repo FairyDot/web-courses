@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ExerciseService } from '../exercise/exercise.service.js';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto.js';
+import { LessonProgressService } from '../lesson/lesson-progress.service.js';
 
 @Injectable()
 export class AttemptService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly exerciseService: ExerciseService,
+    private readonly lessonProgress: LessonProgressService,
   ) {}
 
   async submitAttempt(userId: string, dto: SubmitAttemptDto) {
@@ -24,6 +26,9 @@ export class AttemptService {
         exerciseId: exerciseId,
       },
     });
+
+    if (attempt.status === 'PASSED')
+      await this.lessonProgress.completeExerciseBlock(userId, exerciseId);
     return attempt;
   }
 }

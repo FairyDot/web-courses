@@ -12,6 +12,7 @@ export class LessonController {
 
   @Get(':id')
   getLessonById(@Param('id', ParseUUIDPipe) id: string) {
-    return this.lessonService.getLessonById(id);
+    const userId = '1dd18053-e730-45d2-816f-c5634e74337b';
+    return this.lessonService.getLessonById(id, userId);
   }
 }

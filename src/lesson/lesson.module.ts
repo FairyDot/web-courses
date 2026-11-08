@@ -4,6 +4,7 @@ import { LessonController } from './lesson.controller.js';
 import { LessonProgressService } from './lesson-progress.service.js';
 
 @Module({
+  exports: [LessonProgressService],
   controllers: [LessonController],
   providers: [LessonService, LessonProgressService],
 })
