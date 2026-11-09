@@ -1,0 +1,15 @@
+info:
+  name: completeTextBlock
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{API}}lesson/a7e68f74-279e-4e9b-9101-5592b01c1404/blocks/bd44bfba-5145-436d-b767-d7c5480f6b1b"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

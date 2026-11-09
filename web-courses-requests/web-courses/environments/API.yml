@@ -1,0 +1,4 @@
+name: API
+variables:
+  - name: API
+    value: http://localhost:3000/
