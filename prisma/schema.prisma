@@ -9,6 +9,7 @@ datasource db {
 
 enum Role {
   USER
+  AUTHOR
   ADMIN
 }
 
@@ -32,7 +33,7 @@ enum AttemptStatus {
 
 model User {
   id                  String                @id @default(uuid()) @db.Uuid
-  nickname            String
+  name                String
   email               String                @unique
   passwordHash        String
   role                Role                  @default(USER)
@@ -167,9 +168,9 @@ model LessonProgress {
 }
 
 model LessonBlockProgress {
-  id        String   @id @default(uuid()) @db.Uuid
-  userId    String   @db.Uuid
-  blockId   String   @db.Uuid
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  blockId     String   @db.Uuid
   CompletedAt DateTime @default(now())
 
   user        User        @relation(fields: [userId], references: [id])

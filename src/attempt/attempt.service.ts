@@ -18,18 +18,21 @@ export class AttemptService {
       exerciseId,
       optionId,
     );
-    const existingAttempt = await this.prisma.attempt.findFirst({
-      where: { userId, exerciseId, status: 'PASSED' },
-      select: {
-        id: true,
-        status: true,
-        answer: true,
-        exerciseId: true,
-        createdAt: true,
-      },
-    });
-    if (existingAttempt) {
-      return existingAttempt;
+    if (option_check) {
+      const existingAttempt = await this.prisma.attempt.findFirst({
+        where: { userId, exerciseId, status: 'PASSED' },
+        select: {
+          id: true,
+          status: true,
+          answer: true,
+          exerciseId: true,
+          createdAt: true,
+        },
+      });
+      if (existingAttempt) {
+        await this.lessonProgress.completeExerciseBlock(userId, exerciseId);
+        return existingAttempt;
+      }
     }
     const attempt = await this.prisma.attempt.create({
       data: {

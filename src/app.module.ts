@@ -6,9 +6,21 @@ import { ConfigModule } from '@nestjs/config';
 import { LessonModule } from './lesson/lesson.module.js';
 import { ExerciseModule } from './exercise/exercise.module.js';
 import { AttemptModule } from './attempt/attempt.module.js';
+import { CourseModule } from './course/course.module.js';
+import { UserModule } from './user/user.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({isGlobal: true}), PrismaModule, LessonModule, ExerciseModule, AttemptModule],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    PrismaModule,
+    LessonModule,
+    ExerciseModule,
+    AttemptModule,
+    CourseModule,
+    AuthModule,
+    UserModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

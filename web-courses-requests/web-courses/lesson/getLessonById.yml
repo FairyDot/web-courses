@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: http://localhost:3000/lesson/a7e68f74-279e-4e9b-9101-5592b01c1404
+  url: http://localhost:3000/course/lesson/a7e68f74-279e-4e9b-9101-5592b01c1404
   auth: inherit
 
 settings:

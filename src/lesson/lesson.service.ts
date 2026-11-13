@@ -1,6 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { Lesson } from '../generated/prisma/client.js';
 import { LessonProgressService } from './lesson-progress.service.js';
 
 @Injectable()
@@ -20,7 +19,6 @@ export class LessonService {
       },
     });
     if (!lesson) throw new NotFoundException('Урок не найден');
-
     const progressPercent = await this.progressService.calculateLessonProgress(
       userId,
       id,

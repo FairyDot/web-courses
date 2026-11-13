@@ -1,16 +1,8 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Post,
-} from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { LessonService } from './lesson.service.js';
-import { identity } from 'rxjs';
 import { LessonProgressService } from './lesson-progress.service.js';
 
-@Controller('lesson')
+@Controller('course/lesson')
 export class LessonController {
   constructor(
     private readonly lessonService: LessonService,
