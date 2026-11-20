@@ -2,8 +2,8 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { AuthService } from '../auth.service.js';
 import { ConfigService } from '@nestjs/config';
-import type { JwtPayload } from '../interfaces/jwt.interface.js';
-import { Injectable } from '@nestjs/common';
+import { isJwtPayload } from '../interfaces/jwt.interface.js';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -18,7 +18,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       algorithms: ['HS256'],
     });
   }
-  async validate(payload: JwtPayload) {
+  async validate(payload: unknown) {
+    if (!isJwtPayload(payload, 'access')) {
+      throw new UnauthorizedException('Необходим access-токен');
+    }
     return await this.authService.validate(payload.id);
   }
 }

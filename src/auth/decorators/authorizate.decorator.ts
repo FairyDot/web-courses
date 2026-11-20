@@ -3,36 +3,18 @@ import {
   ExecutionContext,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { User } from '../../generated/prisma/client.js';
+import type { AuthorizedUser } from '../interfaces/authorized-user.interface.js';
 import type { Request } from 'express';
 
-export type AuthorizedUser = Pick<
-  User,
-  'id' | 'name' | 'email' | 'role' | 'createdAt' | 'updatedAt'
->;
+export type { AuthorizedUser } from '../interfaces/authorized-user.interface.js';
 
-type AuthorizedRequest = Request & {
-  user?: User;
-};
+type AuthorizedRequest = Request & { user?: AuthorizedUser };
 
 export const Authorizate = createParamDecorator(
   (data: keyof AuthorizedUser | undefined, ctx: ExecutionContext) => {
     const request = ctx.switchToHttp().getRequest<AuthorizedRequest>();
     const user = request.user;
-
-    if (!user) {
-      throw new UnauthorizedException('Необходима авторизация');
-    }
-
-    const authorizedUser: AuthorizedUser = {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    };
-
-    return data === undefined ? authorizedUser : authorizedUser[data];
+    if (!user) throw new UnauthorizedException('Необходима авторизация');
+    return data === undefined ? user : user[data];
   },
 );

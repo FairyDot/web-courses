@@ -1,8 +1,10 @@
-import { IsUUID } from 'class-validator';
+import { IsDefined, IsObject, IsUUID } from 'class-validator';
+import type { ExerciseAnswer } from '../../exercise/interfaces/answer.interface.js';
 
 export class SubmitAttemptDto {
   @IsUUID()
   exerciseId: string;
-  @IsUUID()
-  optionId: string;
+  @IsDefined()
+  @IsObject()
+  exerciseAnswer: ExerciseAnswer;
 }

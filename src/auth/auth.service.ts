@@ -9,37 +9,46 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { RegisterRequest } from './dto/register.dto.js';
 import { hash, verify } from 'argon2';
 import { ConfigService } from '@nestjs/config';
-import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
-import { JwtPayload } from './interfaces/jwt.interface.js';
+import { JwtService } from '@nestjs/jwt';
+import { isJwtPayload } from './interfaces/jwt.interface.js';
+import type { AuthorizedUser } from './interfaces/authorized-user.interface.js';
 import { LoginRequest } from './dto/login.dto.js';
-import type { Request, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import { isDev } from '../utils/is-dev.util.js';
-type TokenLifetime = NonNullable<JwtSignOptions['expiresIn']>;
+import ms, { type StringValue } from 'ms';
 @Injectable()
 export class AuthService {
-  private readonly JWT_ACCESS_TOKEN_TTL: TokenLifetime;
-  private readonly JWT_REFRESH_TOKEN_TTL: TokenLifetime;
+  private readonly JWT_ACCESS_TOKEN_TTL: number;
+  private readonly JWT_REFRESH_TOKEN_TTL: number;
 
-  private readonly COOKIE_DOMAIN: string;
+  private readonly COOKIE_DOMAIN: string | undefined;
   constructor(
     private readonly userService: UserService,
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly jwtService: JwtService,
   ) {
-    this.JWT_ACCESS_TOKEN_TTL = config.getOrThrow<TokenLifetime>(
-      'JWT_ACCESS_TOKEN_TTL',
-    );
-    this.JWT_REFRESH_TOKEN_TTL = config.getOrThrow<TokenLifetime>(
-      'JWT_REFRESH_TOKEN_TTL',
-    );
-    this.COOKIE_DOMAIN = config.getOrThrow<string>('COOKIE_DOMAIN');
+    this.JWT_ACCESS_TOKEN_TTL = this.getTokenLifetime('JWT_ACCESS_TOKEN_TTL');
+    this.JWT_REFRESH_TOKEN_TTL = this.getTokenLifetime('JWT_REFRESH_TOKEN_TTL');
+    const domain = config.get<string>('COOKIE_DOMAIN');
+    this.COOKIE_DOMAIN =
+      domain === 'localhost' ? undefined : domain || undefined;
   }
+
+  private getTokenLifetime(key: string): number {
+    const duration = this.config.getOrThrow<StringValue>(key);
+    const milliseconds = ms(duration);
+    if (!Number.isFinite(milliseconds) || milliseconds < 1000) {
+      throw new Error(key + ' должен задавать срок не менее одной секунды');
+    }
+    return Math.floor(milliseconds / 1000);
+  }
+
   async register(res: Response, dto: RegisterRequest) {
     const { name, email, password } = dto;
-    const passwordHash = await hash(password);
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (user) throw new ConflictException('Такой пользователь уже существует');
+    const passwordHash = await hash(password);
 
     const newUser = await this.prisma.user.create({
       data: { name, email, passwordHash },
@@ -49,20 +58,27 @@ export class AuthService {
 
   private auth(res: Response, id: string) {
     const { accessToken, refreshToken } = this.generateTokens(id);
-    this.setCookie(res, refreshToken, new Date(Date.now() + 60 * 60 * 24 * 7));
+    res.cookie('refreshToken', refreshToken, {
+      ...this.getCookieOptions(),
+      maxAge: this.JWT_REFRESH_TOKEN_TTL * 1000,
+    });
 
     return accessToken;
   }
 
   private generateTokens(id: string) {
-    const payload: JwtPayload = { id };
-
-    const accessToken = this.jwtService.sign(payload, {
-      expiresIn: this.JWT_ACCESS_TOKEN_TTL,
-    });
-    const refreshToken = this.jwtService.sign(payload, {
-      expiresIn: this.JWT_REFRESH_TOKEN_TTL,
-    });
+    const accessToken = this.jwtService.sign(
+      { id, tokenType: 'access' },
+      {
+        expiresIn: this.JWT_ACCESS_TOKEN_TTL,
+      },
+    );
+    const refreshToken = this.jwtService.sign(
+      { id, tokenType: 'refresh' },
+      {
+        expiresIn: this.JWT_REFRESH_TOKEN_TTL,
+      },
+    );
     return { accessToken, refreshToken };
   }
 
@@ -83,39 +99,55 @@ export class AuthService {
   }
 
   async logout(res: Response) {
-    this.setCookie(res, 'refreshToken', new Date(0));
+    res.clearCookie('refreshToken', this.getCookieOptions());
     return true;
   }
 
-  async validate(id: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new NotFoundException('Пользователь не найден');
+  async validate(id: string): Promise<AuthorizedUser> {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+    if (!user) throw new UnauthorizedException('Пользователь не найден');
     return user;
   }
+
   async refresh(req: Request, res: Response) {
-    const refreshToken = req.cookies['refreshToken'];
-    if (!refreshToken)
+    const refreshToken: unknown = req.cookies?.['refreshToken'];
+    if (typeof refreshToken !== 'string' || !refreshToken) {
       throw new UnauthorizedException('Недействительный refresh-токен');
-
-    const payload: JwtPayload = await this.jwtService.verifyAsync(refreshToken);
-    if (payload) {
-      const user = await this.prisma.user.findUnique({
-        where: { id: payload.id },
-        select: { id: true },
-      });
-
-      if (!user) throw new NotFoundException('Пользователь не найден');
-      return this.auth(res, user.id);
     }
+
+    let payload: unknown;
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken);
+    } catch {
+      throw new UnauthorizedException(
+        'Недействительный или истёкший refresh-токен',
+      );
+    }
+    if (!isJwtPayload(payload, 'refresh')) {
+      throw new UnauthorizedException('Недействительный refresh-токен');
+    }
+
+    const user = await this.validate(payload.id);
+    return this.auth(res, user.id);
   }
 
-  private setCookie(res: Response, value: string, expires: Date) {
-    res.cookie('refreshToken', value, {
+  private getCookieOptions(): CookieOptions {
+    return {
       httpOnly: true,
       domain: this.COOKIE_DOMAIN,
-      expires,
+      path: '/',
       secure: !isDev(this.config),
-      sameSite: isDev(this.config) ? 'none' : 'lax',
-    });
+      sameSite: 'lax',
+    };
   }
 }

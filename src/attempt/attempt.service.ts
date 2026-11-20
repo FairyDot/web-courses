@@ -13,10 +13,10 @@ export class AttemptService {
   ) {}
 
   async submitAttempt(userId: string, dto: SubmitAttemptDto) {
-    const { exerciseId, optionId } = dto;
+    const { exerciseId, exerciseAnswer } = dto;
     const option_check = await this.exerciseService.checkAnswer(
       exerciseId,
-      optionId,
+      exerciseAnswer,
     );
     if (option_check) {
       const existingAttempt = await this.prisma.attempt.findFirst({
@@ -36,7 +36,7 @@ export class AttemptService {
     }
     const attempt = await this.prisma.attempt.create({
       data: {
-        answer: { optionId },
+        answer: { ...exerciseAnswer },
         status: option_check ? 'PASSED' : 'FAILED',
         userId: userId,
         exerciseId: exerciseId,
