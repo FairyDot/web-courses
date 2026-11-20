@@ -43,6 +43,7 @@ model User {
   attempts            Attempt[]
   lessonProgresses    LessonProgress[]
   lessonBlockProgress LessonBlockProgress[]
+  courses             Course[]
 
   @@map("Users")
 }
@@ -53,7 +54,9 @@ model Course {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  modules Module[]
+  authorId String?  @db.Uuid
+  user     User?    @relation(fields: [authorId], references: [id])
+  modules  Module[]
 
   @@map("Courses")
 }

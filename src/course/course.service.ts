@@ -6,9 +6,11 @@ import { PrismaService } from '../prisma/prisma.service.js';
 @Injectable()
 export class CourseService {
   constructor(private readonly prisma: PrismaService) {}
-  async create(createCourseDto: CreateCourseDto) {
+  async create(createCourseDto: CreateCourseDto, userId: string) {
     const { name } = createCourseDto;
-    const course = await this.prisma.course.create({ data: { name } });
+    const course = await this.prisma.course.create({
+      data: { name, authorId: userId },
+    });
     return course;
   }
 
@@ -17,7 +19,20 @@ export class CourseService {
   }
 
   async findOne(id: string) {
-    const course = await this.prisma.course.findUnique({ where: { id } });
+    const course = await this.prisma.course.findUnique({
+      where: { id },
+      include: {
+        modules: {
+          orderBy: { position: 'asc' },
+          include: {
+            lessons: {
+              orderBy: { position: 'asc' },
+              select: { id: true, name: true, position: true },
+            },
+          },
+        },
+      },
+    });
     if (!course) throw new NotFoundException('Курс не найден');
     return course;
   }

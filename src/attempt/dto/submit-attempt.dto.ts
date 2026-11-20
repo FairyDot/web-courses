@@ -23,7 +23,7 @@ export class ExerciseAnswerDto {
   @ArrayNotEmpty()
   @ArrayUnique()
   @IsUUID(undefined, { each: true })
-  options_ids?: string[];
+  option_ids?: string[];
 
   @ValidateIf((_, value) => value !== undefined)
   @IsString()

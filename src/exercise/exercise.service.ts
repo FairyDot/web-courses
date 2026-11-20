@@ -44,7 +44,7 @@ export class ExerciseService {
     const exercise = await this.prisma.exercise.findUnique({ where: { id } });
     if (!exercise) throw new NotFoundException('Задание не найдено');
     if (exercise.type === 'SINGLE_CHOICE') {
-      if (!answer.option_id) {
+      if (!answer.option_id || answer.option_ids || answer.text) {
         throw new BadRequestException('Необходимо выбрать вариант ответа');
       }
       const selectedOption = await this.prisma.exerciseOption.findFirst({
@@ -61,7 +61,7 @@ export class ExerciseService {
       return selectedOption.isValid;
     }
     if (exercise.type === 'MULTIPLE_CHOICE') {
-      if (!answer.option_ids || answer.option_ids.length === 0) {
+      if (!answer.option_ids || answer.option_ids.length === 0 || answer.option_id || answer.text) {
         throw new BadRequestException('Выберите вариант ответа');
       }
       const selectedOptions = await this.prisma.exerciseOption.findMany({
@@ -84,7 +84,7 @@ export class ExerciseService {
       );
     }
     if (exercise.type === 'TEXT_INPUT') {
-      if (!answer.text)
+      if (!answer.text || answer.option_id || answer.option_ids)
         throw new BadRequestException('Строка ответа не должна быть пустой');
       return exercise.acceptedAnswers.some(
         (correctAnswer) =>

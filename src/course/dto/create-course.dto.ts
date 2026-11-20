@@ -1,8 +1,8 @@
-import { IsString, Length, Matches } from 'class-validator';
+import { IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export class CreateCourseDto {
   @Length(2, 50)
   @IsString()
-  @Matches('/\SS/')
+  @Matches('/\S/')
   name: string;
 }
