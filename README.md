@@ -1,132 +1,111 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Свой стек
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Учебная платформа для изучения веб-разработки. Ученик открывает курс, читает уроки, решает задания и отслеживает свой прогресс.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Возможности
 
-## Description
+- Курсы состоят из модулей, уроков и блоков с теорией или заданиями. Теория хранится в Markdown.
+- В уроках доступны три типа заданий: одиночный выбор, множественный выбор и ввод короткого ответа.
+- Сервер проверяет ответы, сохраняет попытки и считает прогресс по завершённым блокам урока.
+- Регистрация и вход работают через JWT. Access-токен передаётся в заголовке `Authorization`, refresh-токен — в `HttpOnly` cookie.
+- Роли `USER`, `AUTHOR` и `ADMIN` ограничивают доступ к управлению курсами. При создании автор назначается по данным вошедшего пользователя.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+**Стек** — React, Vite, TypeScript, NestJS, Prisma, PostgreSQL, Docker Compose. Для ручной проверки API в репозитории есть коллекция Bruno.
 
-## Project setup
+## Как попробовать платформу
 
-```bash
-$ pnpm install
+- **Демо-курс** открывается сразу. Теорию и практику можно поставить рядом, а модули и уроки открывать во вкладках. Черновики ответов и демо-прогресс сохраняются в текущем браузере.
+- **Личный кабинет** использует NestJS и PostgreSQL. После входа открой модуль в разделе «Мой прогресс» и выбери урок. Кабинет показывает число завершённых блоков каждого урока и процент по курсу. У гостя и зарегистрированного пользователя отдельный прогресс.
+
+## Первый запуск
+
+Понадобятся Node.js 22.12+ в ветке 22 или Node.js 24+, pnpm и Docker с Compose. Выполняй команды из корня репозитория.
+
+Перед запуском Compose создай `.env` в корне проекта. Для новой локальной базы задай три переменные PostgreSQL и укажи те же значения в строке подключения. Если база уже создана, используй её действующие реквизиты.
+
+```dotenv
+POSTGRES_USER=student
+POSTGRES_PASSWORD=replace_with_local_password
+POSTGRES_DB=web_courses
+DATABASE_URL="postgresql://student:replace_with_local_password@localhost:5432/web_courses"
+JWT_SECRET="replace-with-a-random-secret"
+JWT_ACCESS_TOKEN_TTL="15m"
+JWT_REFRESH_TOKEN_TTL="7d"
+NODE_ENV=development
+PORT=3000
 ```
 
-## Compile and run the project
+Для `JWT_SECRET` можно сгенерировать значение командой `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Файл `.env` хранится локально.
 
 ```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+pnpm install
+npm --prefix frontend ci
+docker compose up -d postgres
+pnpm exec prisma db push --config prisma7.config.ts
+pnpm exec prisma generate --config prisma7.config.ts
+pnpm exec prisma db seed --config prisma7.config.ts
 ```
 
-## Run tests
+Seed добавляет курс **«Основы HTML»** с тремя модулями, 15 уроками и 30 заданиями. При повторном запуске он обновляет данные этого курса.
+
+## Запуск для разработки
+
+В первом терминале из корня проекта запусти базу и API:
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+docker compose up -d postgres
+pnpm run start:dev
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Во втором терминале из того же каталога запусти React:
 
 ```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+npm --prefix frontend run dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Открой адрес, напечатанный Vite, обычно [localhost:5173](http://localhost:5173/). Кнопка **«Личный кабинет»** ведёт к регистрации и входу. Браузер отправляет запросы на `/api`, а Vite передаёт их NestJS на `127.0.0.1:3000`, убирая префикс. Если API слушает другой порт, перед запуском Vite задай переменную окружения `API_TARGET`, например `http://127.0.0.1:3001`.
 
-## Observability
+**Проверка прогресса.** Войди в кабинет, открой первый урок курса и нажми «Отметить прочитанным». Если аккаунт новый, в разделе «Мой прогресс» счётчик этого урока изменится с `0/3` на `1/3`. Решение двух заданий доведёт его до `3/3`. Обнови страницу, чтобы проверить сохранение результата.
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+## Проверка API
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+Открой в Bruno коллекцию из [`web-courses-requests/web-courses`](web-courses-requests/web-courses). Для защищённых маршрутов сначала зарегистрируйся или войди, затем передавай access-токен в заголовке `Authorization: Bearer <token>`.
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+| Метод и маршрут                                          | Назначение                            |
+| -------------------------------------------------------- | ------------------------------------- |
+| `POST /auth/register`                                    | Зарегистрироваться                    |
+| `POST /auth/login`                                       | Войти и получить access-токен         |
+| `GET /auth/me`                                           | Получить профиль и роль               |
+| `POST /auth/refresh`                                     | Обновить токены через refresh-cookie |
+| `POST /auth/logout`                                      | Завершить сеанс браузера |
+| `GET /user/me/progress`                                  | Получить прогресс текущего пользователя по курсам и урокам |
+| `GET /course`                                            | Получить список курсов                |
+| `GET /course/:id`                                        | Получить курс с оглавлением           |
+| `GET /course/lesson/:id`                                 | Получить блоки урока и свой прогресс  |
+| `GET /exercise/:id`                                      | Получить задание и доступные варианты |
+| `POST /attempts`                                         | Отправить ответ на проверку           |
+| `POST /course/lesson/:lessonId/blocks/:blockId/complete` | Отметить текстовый блок завершённым   |
 
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+Для первого прохода открой курс с ID `11111111-1111-4111-8111-111111111111`, выбери урок из оглавления и возьми ID задания из его блока. В теле `POST /attempts` передай `exerciseId` и `exerciseAnswer` с одним полем, соответствующим типу задания.
 
-```bash
-$ npx @nestjs/observe link
-```
+| Тип задания       | Содержимое `exerciseAnswer`                                                |
+| ----------------- | -------------------------------------------------------------------------- |
+| `SINGLE_CHOICE`   | `{ "option_id": "<UUID варианта>" }`                                       |
+| `MULTIPLE_CHOICE` | `{ "option_ids": ["<UUID первого варианта>", "<UUID второго варианта>"] }` |
+| `TEXT_INPUT`      | `{ "text": "body" }`                                                       |
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+У корректно оформленной попытки результат будет `PASSED` или `FAILED`. После успешного решения можно снова открыть урок и увидеть обновлённый `progressPercent`.
 
-Or do it by hand:
+## Структура проекта
 
-```bash
-$ pnpm install @nestjs/observe
-```
+| Папка                          | Что внутри                                |
+| ------------------------------ | ----------------------------------------- |
+| `frontend/src`                 | Интерфейс курса, личный кабинет и клиент API |
+| `src/user`                     | Сводка прогресса для кабинета |
+| `src/auth`                     | Регистрация, JWT и проверки ролей         |
+| `src/course`                   | Каталог, оглавление и управление курсами  |
+| `src/lesson`                   | Блоки уроков и расчёт прогресса           |
+| `src/exercise` и `src/attempt` | Задания, проверка ответов и попытки       |
+| `prisma`                       | Схема БД и данные демонстрационного курса |
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+В планах — достижения, испытания, коллекционные карточки навыков, заявки на роль преподавателя и редактор модулей, уроков и заданий.
