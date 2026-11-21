@@ -1,0 +1,30 @@
+.portal a{color:inherit;text-decoration:none}.portal a:focus-visible{outline:3px solid #ba610a;outline-offset:3px}.portal .profile-link{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}.portal .profile-link svg{color:#ac5204}.portal-page{width:min(1150px,100%);margin:0 auto;padding:30px clamp(16px,4vw,50px)}.page-heading,.identity,.stats,.progress-card{display:flex;align-items:center;gap:16px}.portal h1{letter-spacing:-1px}.page-heading{justify-content:space-between;margin-bottom:16px}.page-heading .primary{gap:6px}.catalog-grid,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}.catalog-card,.progress-card,.stats>div{background:white;border:1px solid #e7ddcd;border-radius:14px;overflow:hidden}.catalog-card{display:block;max-width:400px}.catalog-card:hover,.progress-card:hover{border-color:#cf8227}.catalog-card>div:last-child,.stats>div,.progress-card{padding:20px}.card-cover svg{width:54px;height:54px;stroke-width:1.4;color:#814000}.catalog-card h2,.identity h1{margin:0 0 6px}.identity{padding:24px}.identity button{margin-left:auto}.avatar{display:grid;place-items:center;border-radius:17px;background:#fff6d7;width:54px;height:54px;font-size:26px;font-weight:700}.stats{margin:16px 0 28px}.stats>div{display:grid;grid-template-columns:1fr auto;gap:4px}.stats strong{font-size:26px}.stats svg{color:#ae5f0d}.stats span{color:#645a49}.progress-card{flex-wrap:wrap;margin:12px 0}.progress-card span{margin-left:auto}.portal .tab a{padding:8px}.portal .portal-page>a,.portal .paper>a:not(.overview-row){text-decoration:underline;text-underline-offset:3px;color:#804908}.portal .paper>h2{margin-bottom:12px}@media(max-width:600px){.portal-page{padding:18px 12px}.page-heading{align-items:start;flex-wrap:wrap}.page-heading h1{margin:0}.identity{padding:15px}.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.stats>div{display:flex;flex-direction:column;padding:9px;font-size:13px}.portal .brand img:nth-child(2){width:98px}}
+
+/* Printed course covers and a learner's card index. */
+.portal{background:#fffdf8;color:#28251f}
+.portal .topbar{border-bottom:1px solid #cfc7b7;background:#fffdf8}
+.portal-page{width:min(1100px,100%);padding-top:34px}
+.portal h1,.portal h2,.portal summary{font-family:Georgia,"Times New Roman",serif}
+.page-heading{border-bottom:2px solid #353127;margin-bottom:24px;padding-bottom:14px}
+.page-heading h1{font-size:clamp(32px,4vw,51px);font-weight:normal;margin:0}
+.page-heading .primary,.portal .primary{background:#a83e19;color:white;border-radius:4px}
+.portal .primary:hover:enabled{background:#863012}
+.catalog-grid{display:flex;flex-direction:column;gap:22px}
+.catalog-card{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);max-width:none;background:transparent;border:0;border-bottom:1px solid #bbb19e;border-radius:0;padding:0 0 22px;align-items:center}
+.card-cover{display:grid;place-items:center;aspect-ratio:3/2;background:#f5edd9;overflow:hidden}
+.card-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.catalog-card .course-caption{padding:20px clamp(20px,4vw,54px)}
+.course-caption small{font:13px Consolas,monospace;color:#645b4e}
+.course-caption h2{font-size:clamp(29px,3.5vw,46px);line-height:1.12;margin:14px 0}
+.course-caption p{font-size:17px;line-height:1.6;color:#554d40}
+.course-action{display:inline-block;margin-top:8px;color:#903616;border-bottom:1px solid currentColor;font-weight:650}
+.catalog-card:hover .course-action{color:#53200e}
+.identity{padding:0 0 20px;border-bottom:2px solid #353127;border-radius:0;background:transparent}
+.index-art{width:clamp(110px,18vw,185px);height:auto}.identity .avatar{display:none}
+.identity h1,.identity span{overflow-wrap:anywhere}.identity>div{min-width:0}.identity button{flex:none}
+.stats>div,.portal .progress-card,.portal .paper{border-radius:3px}
+.stats>div{border:none;border-bottom:1px solid #b5a994;background:transparent}
+.portal .account-login{border:1px solid #cbbda9;background:#fffdf8;overflow:auto}
+.login-art{width:100%;max-height:140px;object-fit:contain;mix-blend-mode:multiply}
+.portal .account-columns h2{font-size:25px}
+@media(max-width:650px){.portal-page{padding-top:20px}.catalog-card{display:block}.catalog-card .course-caption{padding:16px 0 2px}.page-heading{gap:8px}.page-heading .primary{font-size:13px}.identity{gap:10px}.index-art{width:84px}.identity h1{font-size:25px}.stats>div{border:0}.course-caption h2{margin:8px 0}.course-caption p{margin:6px 0}}

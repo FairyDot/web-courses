@@ -18,6 +18,26 @@ export class CourseService {
     return course;
   }
 
+  async catalog() {
+    const courses = await this.prisma.course.findMany({
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        modules: { select: { _count: { select: { lessons: true } } } },
+      },
+    });
+    return courses.map(({ id, name, modules }) => ({
+      id,
+      name,
+      moduleCount: modules.length,
+      lessonCount: modules.reduce(
+        (sum, module) => sum + module._count.lessons,
+        0,
+      ),
+    }));
+  }
+
   async findAll() {
     return await this.prisma.course.findMany({ orderBy: { name: 'asc' } });
   }
@@ -44,8 +64,9 @@ export class CourseService {
   async update(id: string, updateCourseDto: UpdateCourseDto, userId: string) {
     const { name } = updateCourseDto;
     const course = await this.findOne(id);
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (userId) {
-      if (course.authorId != userId) {
+      if (course.authorId != userId && user?.role != 'ADMIN') {
         throw new BadRequestException('Вы не являетесь автором курса');
       }
     }
@@ -55,8 +76,9 @@ export class CourseService {
 
   async remove(id: string, userId: string) {
     const course = await this.findOne(id);
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (userId) {
-      if (course.authorId != userId) {
+      if (course.authorId != userId && user?.role != 'ADMIN') {
         throw new BadRequestException('Вы не являетесь автором курса');
       }
     }
