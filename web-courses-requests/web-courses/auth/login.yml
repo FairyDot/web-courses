@@ -6,7 +6,15 @@ info:
 http:
   method: POST
   url: "{{API}}auth/login"
-  auth: inherit
+  body:
+    type: json
+    data: |-
+      {  "email": "den1@mail.ru",
+        "password": "denc1!"
+      }
+  auth:
+    type: bearer
+    token: ""
 
 settings:
   encodeUrl: true

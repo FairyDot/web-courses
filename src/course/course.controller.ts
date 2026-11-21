@@ -21,9 +21,9 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
 @Controller('course')
 export class CourseController {
   constructor(private readonly courseService: CourseService) {}
-  @Post()
   @Roles(Role.AUTHOR, Role.ADMIN)
   @UseGuards(RolesGuard)
+  @Post()
   create(
     @Body() createCourseDto: CreateCourseDto,
     @Authorizate('id') userId: string,
@@ -48,14 +48,18 @@ export class CourseController {
   @Roles(Role.AUTHOR, Role.ADMIN)
   @UseGuards(RolesGuard)
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateCourseDto: UpdateCourseDto) {
-    return this.courseService.update(id, updateCourseDto);
+  update(
+    @Param('id') id: string,
+    @Body() updateCourseDto: UpdateCourseDto,
+    @Authorizate('id') userId: string,
+  ) {
+    return this.courseService.update(id, updateCourseDto, userId);
   }
 
   @Roles(Role.AUTHOR, Role.ADMIN)
   @UseGuards(RolesGuard)
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.courseService.remove(id);
+  remove(@Param('id') id: string, @Authorizate('id') userId: string) {
+    return this.courseService.remove(id, userId);
   }
 }

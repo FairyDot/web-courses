@@ -41,7 +41,7 @@ export class AuthController {
   }
 
   @Authorization()
-  @Get('@me')
+  @Get(['me', '@me'])
   me(@Authorizate() user: AuthorizedUser) {
     return user;
   }

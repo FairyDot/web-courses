@@ -1,0 +1,17 @@
+info:
+  name: me
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{API}}auth/@me"
+  auth:
+    type: bearer
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhZmI5NjkzLTVmYTYtNDBkMS05MTQ4LTFiODc4NDBlOTdlZCIsInRva2VuVHlwZSI6ImFjY2VzcyIsImlhdCI6MTc5NTI3MjI5OCwiZXhwIjoxNzk1MjczMTk4fQ.t3tDfqMc5CcTTQ8ZgErfjvbA_5Vc0_TAjW6FxXSvD6M
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

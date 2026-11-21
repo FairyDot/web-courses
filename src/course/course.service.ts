@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateCourseDto } from './dto/create-course.dto.js';
 import { UpdateCourseDto } from './dto/update-course.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -37,15 +41,25 @@ export class CourseService {
     return course;
   }
 
-  async update(id: string, updateCourseDto: UpdateCourseDto) {
+  async update(id: string, updateCourseDto: UpdateCourseDto, userId: string) {
     const { name } = updateCourseDto;
     const course = await this.findOne(id);
+    if (userId) {
+      if (course.authorId != userId) {
+        throw new BadRequestException('Вы не являетесь автором курса');
+      }
+    }
     if (!course) throw new NotFoundException('Курс не найден');
     return this.prisma.course.update({ where: { id }, data: { name } });
   }
 
-  async remove(id: string) {
+  async remove(id: string, userId: string) {
     const course = await this.findOne(id);
+    if (userId) {
+      if (course.authorId != userId) {
+        throw new BadRequestException('Вы не являетесь автором курса');
+      }
+    }
     if (!course) throw new NotFoundException('Курс не найден');
     return this.prisma.course.delete({ where: { id } });
   }

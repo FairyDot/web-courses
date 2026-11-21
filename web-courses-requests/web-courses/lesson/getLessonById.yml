@@ -5,8 +5,10 @@ info:
 
 http:
   method: GET
-  url: http://localhost:3000/course/lesson/a7e68f74-279e-4e9b-9101-5592b01c1404
-  auth: inherit
+  url: http://localhost:3000/course/lesson/b711d711-475e-8af2-89be-4f9fb4f79026
+  auth:
+    type: bearer
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhZmI5NjkzLTVmYTYtNDBkMS05MTQ4LTFiODc4NDBlOTdlZCIsInRva2VuVHlwZSI6ImFjY2VzcyIsImlhdCI6MTc5NTI3MjI5OCwiZXhwIjoxNzk1MjczMTk4fQ.t3tDfqMc5CcTTQ8ZgErfjvbA_5Vc0_TAjW6FxXSvD6M
 
 settings:
   encodeUrl: true

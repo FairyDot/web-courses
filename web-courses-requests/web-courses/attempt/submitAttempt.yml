@@ -10,10 +10,12 @@ http:
     type: json
     data: |-
       {
-        "exerciseId": "7c7bebd8-c353-4383-a5b1-19bf14d49325",
-        "optionId": "f6c9b0e1-faa3-4d4e-b52b-c2287141a7c2"
-      }
-  auth: inherit
+        "exerciseId": "f53f6b48-4e78-8d62-883e-97da8c45f9e5",
+        "exerciseAnswer": {"option_id": "6782679f-3818-8cbb-815c-ea6ad13c1a3e"
+      }}
+  auth:
+    type: bearer
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjJhZmI5NjkzLTVmYTYtNDBkMS05MTQ4LTFiODc4NDBlOTdlZCIsInRva2VuVHlwZSI6ImFjY2VzcyIsImlhdCI6MTc5NTI3MjI5OCwiZXhwIjoxNzk1MjczMTk4fQ.t3tDfqMc5CcTTQ8ZgErfjvbA_5Vc0_TAjW6FxXSvD6M
 
 settings:
   encodeUrl: true
