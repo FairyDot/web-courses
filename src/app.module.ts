@@ -9,6 +9,7 @@ import { AttemptModule } from './attempt/attempt.module.js';
 import { CourseModule } from './course/course.module.js';
 import { UserModule } from './user/user.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CourseModuleModule } from './course-module/course-module.module.js';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { AuthModule } from './auth/auth.module.js';
     CourseModule,
     AuthModule,
     UserModule,
+    CourseModuleModule,
   ],
   controllers: [AppController],
   providers: [AppService],
