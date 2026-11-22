@@ -1,4 +1,5 @@
 import {
+  IsNotEmpty,
   IsNumber,
   IsString,
   IsUUID,
@@ -15,5 +16,6 @@ export class CreateCourseModuleDto {
   position: number;
   @IsString()
   @IsUUID()
+  @IsNotEmpty()
   courseId: string;
 }

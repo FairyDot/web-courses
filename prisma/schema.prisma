@@ -53,10 +53,9 @@ model Course {
   name      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  authorId String?  @db.Uuid
-  user     User?    @relation(fields: [authorId], references: [id])
-  modules  Module[]
+  authorId  String   @db.Uuid
+  user      User?    @relation(fields: [authorId], references: [id])
+  modules   Module[]
 
   @@map("Courses")
 }
@@ -156,6 +155,7 @@ model Tag {
   name String @unique
 
   exercise Exercise[]
+  card     Card[]
 
   @@map("Tags")
 }
@@ -183,4 +183,14 @@ model LessonBlockProgress {
 
   @@unique([userId, blockId])
   @@map("Lesson_block_progress")
+}
+
+model Card {
+  id            String  @id @default(uuid()) @db.Uuid
+  name          String
+  content       String
+  Tries_count   Int     @default(0)
+  userAnswer    String?
+  correctAnswer String
+  TagId         Tag[]
 }
