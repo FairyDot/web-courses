@@ -1,0 +1,17 @@
+{
+  "tool": "image_gen (built-in)",
+  "images": [
+    {
+      "file": "document-tree.png",
+      "prompt": "Use case: scientific-educational. Create a wide landscape educational illustration for an HTML beginner course, warm white paper, precise charcoal ink outlines, restrained burnt-orange and pale yellow accents. Show an open browser window as a cutaway cabinet: small top metadata compartment with a tab title, and a large visible body compartment holding a heading, paragraph, image placeholder and list. Beside it show a simple branching tree connecting html to head and body; head to title, body to h1 and p. Only these exact short labels: html, head, body, title, h1, p. No extra text, no logos, no decorative random code. Clearly readable hierarchy, friendly textbook illustration, generous spacing, no gradients, no purple. Landscape 3:2."
+    },
+    {
+      "file": "semantic-layout.png",
+      "prompt": "Use case: scientific-educational. Landscape textbook illustration for beginner HTML course. A wireframe browser page with visibly nested semantic regions: full width header at top, nav inside header, large main region beneath containing article on left and aside on right, full width footer at bottom outside main. Accurate containment. Exact short labels only: header, nav, main, article, aside, footer. Distinct white gutters and orange outline for main. Inside article use abstract short dark lines representing text, no actual prose. Warm white paper, charcoal ink outlines, restrained burnt orange and pale yellow fills, hand drawn but precise, no gradients, no logos. Large highly legible labels and plenty of whitespace. Landscape 3:2."
+    },
+    {
+      "file": "form-request.png",
+      "prompt": "Use case: scientific-educational. Landscape 3:2 educational diagram, warm white paper charcoal hand-drawn outlines, burnt orange pale yellow accents. Show a simple browser form on left with two labelled fields 'name' and 'email' and a submit button labelled 'submit'. A thick orange arrow points from browser towards a server on right. Above this arrow write 'POST /signup'. Below it draw a small envelope containing only 'name=Alex' and 'email=a@example.com'. At right show server tower beside a checklist with two checkmarks to convey server-side validation. A return arrow points from server back to browser, labelled 'response'. No other words or random code. Clear uncluttered diagram suitable for beginners, accurate direction of request and response, no gradients or logos."
+    }
+  ]
+}
