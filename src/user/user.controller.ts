@@ -10,6 +10,6 @@ export class UserController {
   @Authorization()
   @Get('me/progress')
   progress(@Authorizate('id') userId: string) {
-    return this.userService.progress(userId);
+        return this.userService.progress(userId);
   }
 }
