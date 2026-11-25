@@ -1,9 +1,9 @@
 import {
-  IsNotEmpty,
+  IsInt,
   IsNumber,
   IsString,
-  IsUUID,
   Matches,
+  Min,
   MinLength,
 } from 'class-validator';
 
@@ -12,10 +12,7 @@ export class CreateCourseModuleDto {
   @MinLength(3)
   @Matches(/\S/)
   name: string;
-  @IsNumber()
+  @IsInt()
+  @Min(1)
   position: number;
-  @IsString()
-  @IsUUID()
-  @IsNotEmpty()
-  courseId: string;
 }

@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { CourseModuleService } from './course-module.service.js';
 import { CreateCourseModuleDto } from './dto/create-course-module.dto.js';
@@ -18,7 +19,7 @@ import { Role } from '../generated/prisma/enums.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 
 @Authorization()
-@Controller('course/module')
+@Controller('course/:courseId/module')
 export class CourseModuleController {
   constructor(private readonly courseModuleService: CourseModuleService) {}
 
@@ -26,37 +27,59 @@ export class CourseModuleController {
   @UseGuards(RolesGuard)
   @Post()
   create(
+    @Param('courseId', ParseUUIDPipe) courseId: string,
     @Body() createCourseModuleDto: CreateCourseModuleDto,
     @Authorizate('id') authorId: string,
   ) {
-    return this.courseModuleService.create(createCourseModuleDto, authorId);
+    return this.courseModuleService.create(
+      createCourseModuleDto,
+      authorId,
+      courseId,
+    );
   }
 
+  @Roles(Role.ADMIN, Role.AUTHOR, Role.USER)
+  @UseGuards(RolesGuard)
   @Get()
-  findAll() {
-    return this.courseModuleService.findAll();
+  findAll(@Param('courseId', ParseUUIDPipe) courseId: string) {
+    return this.courseModuleService.findAll(courseId);
   }
 
+  @Roles(Role.ADMIN, Role.AUTHOR, Role.USER)
+  @UseGuards(RolesGuard)
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.courseModuleService.findOne(id);
+  findOne(
+    @Param('courseId', ParseUUIDPipe) courseId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.courseModuleService.findOne(courseId, id);
   }
 
   @Roles(Role.ADMIN, Role.AUTHOR)
   @UseGuards(RolesGuard)
   @Patch(':id')
   update(
-    @Param('id') id: string,
+    @Param('courseId', ParseUUIDPipe) courseId: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateCourseModuleDto: UpdateCourseModuleDto,
     @Authorizate('id') authorId: string,
   ) {
-    return this.courseModuleService.update(id, updateCourseModuleDto, authorId);
+    return this.courseModuleService.update(
+      id,
+      updateCourseModuleDto,
+      authorId,
+      courseId,
+    );
   }
 
   @Roles(Role.ADMIN, Role.AUTHOR)
   @UseGuards(RolesGuard)
   @Delete(':id')
-  remove(@Param('id') id: string, @Authorizate('id') authorId: string) {
-    return this.courseModuleService.remove(id, authorId);
+  remove(
+    @Param('courseId', ParseUUIDPipe) courseId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Authorizate('id') authorId: string,
+  ) {
+    return this.courseModuleService.remove(id, authorId, courseId);
   }
 }
