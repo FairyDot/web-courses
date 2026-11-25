@@ -69,7 +69,7 @@ model Module {
   courseId  String   @db.Uuid
 
   lessons Lesson[]
-  course  Course   @relation(fields: [courseId], references: [id])
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@map("Modules")
 }
@@ -84,7 +84,7 @@ model Lesson {
   updatedAt      DateTime         @updatedAt
   lessonBlocks   LessonBlock[]
   lessonProgress LessonProgress[]
-  module         Module           @relation(fields: [moduleId], references: [id])
+  module         Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
 
   @@map("Lessons")
 }
@@ -97,7 +97,7 @@ model LessonBlock {
   lessonId            String                @db.Uuid
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
-  lesson              Lesson                @relation(fields: [lessonId], references: [id])
+  lesson              Lesson                @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   exerciseId          String?               @unique @db.Uuid
   exercise            Exercise?             @relation(fields: [exerciseId], references: [id])
   lessonBlockProgress LessonBlockProgress[]
