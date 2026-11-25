@@ -35,11 +35,11 @@ export function LiveLesson({lesson, mark}) {
     catch(e){setError(e.message);}
   }
   return <><h1>{lesson.name}</h1>{error && <p role="alert">{error}</p>}{!blocks && !error && 'Загрузка урока…'}
-    <div className="account-columns">{['TEXT','EXERCISE'].map(type=><section key={type}>{blocks?.filter(b=>b.type===type).map(b=>{
+    <div className="lesson-stream">{blocks?.map(b=>{
       const done=lesson.completedIds.includes(b.id);
-      return <article className="paper" key={b.id}>{type==='TEXT'?<><div className="markdown"><Markdown>{b.content}</Markdown></div>
+      return <article className="paper" key={b.id}>{b.type==='TEXT'?<><div className="markdown"><Markdown>{b.content}</Markdown></div>
         <button className="read-button" disabled={done} onClick={()=>read(b)}>{done?'Прочитано':'Отметить прочитанным'}</button></>:
         <Exercise id={b.exerciseId} done={done} complete={()=>mark(b.id)}/>}</article>;
-    })}</section>)}</div></>;
+    })}</div></>;
 }
 
