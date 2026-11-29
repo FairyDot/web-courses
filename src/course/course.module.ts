@@ -4,10 +4,12 @@ import { CourseService } from './course.service.js';
 import { CourseController } from './course.controller.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { CourseAccessService } from './course-access.service.js';
 
 @Module({
   imports: [PrismaModule],
   controllers: [CourseController, CatalogController],
-  providers: [CourseService, RolesGuard],
+  providers: [CourseService, RolesGuard, CourseAccessService],
+  exports: [CourseAccessService],
 })
 export class CourseModule {}
