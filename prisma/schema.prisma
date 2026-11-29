@@ -98,8 +98,7 @@ model LessonBlock {
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
   lesson              Lesson                @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  exerciseId          String?               @unique @db.Uuid
-  exercise            Exercise?             @relation(fields: [exerciseId], references: [id])
+  exercise            Exercise?
   lessonBlockProgress LessonBlockProgress[]
 
   @@map("Lesson_Blocks")
@@ -113,7 +112,8 @@ model Exercise {
   explanation     String?
   hint            String?
   acceptedAnswers String[]         @default([])
-  lessonBlock     LessonBlock?
+  lessonBlockId   String           @unique @db.Uuid
+  lessonBlock     LessonBlock      @relation(fields: [lessonBlockId], references: [id], onDelete: Cascade)
   attempts        Attempt[]
   exerciseOptions ExerciseOption[]
   tags            Tag[]
@@ -133,8 +133,8 @@ model Attempt {
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
-  exercise Exercise @relation(fields: [exerciseId], references: [id])
-  user     User     @relation(fields: [userId], references: [id])
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("Attempts")
 }
@@ -145,7 +145,7 @@ model ExerciseOption {
   position   Int
   isValid    Boolean
   exerciseId String   @db.Uuid
-  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
   @@map("Exercise_Options")
 }
@@ -165,8 +165,8 @@ model LessonProgress {
   progressPercent Int    @default(0)
   lessonId        String @db.Uuid
   userId          String @db.Uuid
-  user            User   @relation(fields: [userId], references: [id])
-  lesson          Lesson @relation(fields: [lessonId], references: [id])
+  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson          Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   @@unique([userId, lessonId])
   @@map("Lesson_progress")
@@ -178,8 +178,8 @@ model LessonBlockProgress {
   blockId     String   @db.Uuid
   CompletedAt DateTime @default(now())
 
-  user        User        @relation(fields: [userId], references: [id])
-  lessonBlock LessonBlock @relation(fields: [blockId], references: [id])
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonBlock LessonBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
 
   @@unique([userId, blockId])
   @@map("Lesson_block_progress")
