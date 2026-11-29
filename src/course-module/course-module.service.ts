@@ -1,50 +1,29 @@
 import {
   BadRequestException,
-  ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { CreateCourseModuleDto } from './dto/create-course-module.dto.js';
 import { UpdateCourseModuleDto } from './dto/update-course-module.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { Role } from '../generated/prisma/browser.js';
+import { CourseAccessService } from '../course/course-access.service.js';
 
 @Injectable()
 export class CourseModuleService {
-  constructor(private readonly prisma: PrismaService) {}
-  async isAuthor(courseId: string, authorId: string) {
-    const course = await this.prisma.course.findUnique({
-      where: { id: courseId },
-    });
-    if (!course) throw new NotFoundException('Курс не найден');
-    if (authorId && course.authorId === authorId) return 1;
-    return 0;
-  }
-  async isAdmin(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true },
-    });
-    return user?.role === 'ADMIN';
-  }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accessService: CourseAccessService,
+  ) {}
   async create(
     createCourseModuleDto: CreateCourseModuleDto,
     userId: string,
     courseId: string,
   ) {
+    await this.accessService.ensureAccess(courseId, userId);
     const { name, position } = createCourseModuleDto;
-    if (
-      !(await this.isAuthor(courseId, userId)) &&
-      !(await this.isAdmin(userId))
-    )
-      throw new ForbiddenException('Вы не являетесь автором этого курса');
     const courseModule = await this.prisma.module.create({
-      data: { name, position, courseId },
+      data: { name, position, course: { connect: { id: courseId } } },
     });
-    if (!courseModule) {
-      throw new BadRequestException('Ошибка при создании модуля');
-    }
     return courseModule;
   }
 
@@ -56,11 +35,9 @@ export class CourseModuleService {
   }
 
   async findOne(courseId: string, id: string) {
-    const courseModule = await this.prisma.module.findUnique({ where: { id } });
-    if (courseModule?.courseId != courseId)
-      throw new NotFoundException('Неверный курс');
-    if (!courseModule) throw new NotFoundException('Модуль не найден');
-    return courseModule;
+    return await this.prisma.module.findUniqueOrThrow({
+      where: { id, courseId },
+    });
   }
 
   async update(
@@ -69,32 +46,16 @@ export class CourseModuleService {
     userId: string,
     courseId: string,
   ) {
+    await this.accessService.ensureAccess(courseId, userId);
     const { name, position } = updateCourseModuleDto;
-    const courseModule = await this.findOne(courseId, id);
-    if (courseModule.courseId != courseId)
-      throw new BadRequestException('Неверный курс');
-    if (
-      !(await this.isAuthor(courseId, userId)) &&
-      !(await this.isAdmin(userId))
-    ) {
-      throw new ForbiddenException('Вы не являетесь автором курса');
-    }
     return await this.prisma.module.update({
-      where: { id },
-      data: { name, position, courseId },
+      where: { id, courseId },
+      data: { name, position },
     });
   }
 
   async remove(id: string, userId: string, courseId: string) {
-    const courseModule = await this.findOne(courseId, id);
-    if (courseModule.courseId != courseId)
-      throw new BadRequestException('Неверный курс');
-    if (
-      !(await this.isAuthor(courseId, userId)) &&
-      !(await this.isAdmin(userId))
-    ) {
-      throw new ForbiddenException('Вы не являетесь автором курса');
-    }
-    return this.prisma.module.delete({ where: { id } });
+    await this.accessService.ensureAccess(courseId, userId);
+    return this.prisma.module.delete({ where: { id, courseId } });
   }
 }

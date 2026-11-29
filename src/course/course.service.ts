@@ -1,6 +1,4 @@
 import {
-  BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -67,17 +65,13 @@ export class CourseService {
   }
 
   async update(id: string, updateCourseDto: UpdateCourseDto, userId: string) {
-    const ensureAccess = await this.accessService.ensureAccess(id, userId);
+    await this.accessService.ensureAccess(id, userId);
     const { name } = updateCourseDto;
-    const course = await this.findOne(id);
-    if (!course) throw new NotFoundException('Курс не найден');
     return this.prisma.course.update({ where: { id }, data: { name } });
   }
 
   async remove(id: string, userId: string) {
-    const ensureAccess = await this.accessService.ensureAccess(id, userId);
-    const course = await this.findOne(id);
-    if (!course) throw new NotFoundException('Курс не найден');
+    await this.accessService.ensureAccess(id, userId);
     return this.prisma.course.delete({ where: { id } });
   }
 }
