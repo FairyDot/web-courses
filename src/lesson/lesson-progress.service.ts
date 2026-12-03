@@ -8,9 +8,19 @@ import { PrismaService } from '../prisma/prisma.service.js';
 @Injectable()
 export class LessonProgressService {
   constructor(private readonly prisma: PrismaService) {}
-  async completeTextBlock(userId: string, lessonId: string, blockId: string) {
+  async completeTextBlock(
+    userId: string,
+    lessonId: string,
+    blockId: string,
+    courseId: string,
+    moduleId: string,
+  ) {
     const block = await this.prisma.lessonBlock.findUnique({
-      where: { id: blockId },
+      where: {
+        id: blockId,
+        lessonId,
+        lesson: { moduleId, module: { courseId } },
+      },
     });
     if (!block) throw new NotFoundException('Блок урока не найден');
     if (block.lessonId != lessonId)
@@ -35,9 +45,9 @@ export class LessonProgressService {
 
     return completion;
   }
-  async completeExerciseBlock(userId: string, exerciseId: string) {
+  async completeExerciseBlock(userId: string, lessonBlockId: string) {
     const block = await this.prisma.lessonBlock.findUnique({
-      where: { exerciseId },
+      where: { id: lessonBlockId },
     });
 
     if (!block) {

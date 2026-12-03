@@ -12,11 +12,17 @@ import { AuthModule } from './auth/auth.module.js';
 import { CourseModuleModule } from './course-module/course-module.module.js';
 import { CardModule } from './card/card.module.js';
 
+import { LessonBlockModule } from './lesson-block/lesson-block.module.js';
+
+import { TagModule } from './tag/tag.module.js';
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     LessonModule,
+    LessonBlockModule,
+    TagModule,
     ExerciseModule,
     AttemptModule,
     CourseModule,
