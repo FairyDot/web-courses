@@ -5,6 +5,7 @@ import {
   Body,
   Patch,
   Param,
+  ParseUUIDPipe,
   Delete,
   UseGuards,
 } from '@nestjs/common';
@@ -41,7 +42,7 @@ export class CourseController {
   @Roles(Role.AUTHOR, Role.ADMIN, Role.USER)
   @UseGuards(RolesGuard)
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.courseService.findOne(id);
   }
 
@@ -49,7 +50,7 @@ export class CourseController {
   @UseGuards(RolesGuard)
   @Patch(':id')
   update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateCourseDto: UpdateCourseDto,
     @Authorizate('id') userId: string,
   ) {
@@ -59,7 +60,10 @@ export class CourseController {
   @Roles(Role.AUTHOR, Role.ADMIN)
   @UseGuards(RolesGuard)
   @Delete(':id')
-  remove(@Param('id') id: string, @Authorizate('id') userId: string) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Authorizate('id') userId: string,
+  ) {
     return this.courseService.remove(id, userId);
   }
 }

@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateCourseModuleDto } from './dto/create-course-module.dto.js';
 import { UpdateCourseModuleDto } from './dto/update-course-module.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -27,7 +23,11 @@ export class CourseModuleService {
     return courseModule;
   }
 
-  findAll(courseId: string) {
+  async findAll(courseId: string) {
+    const course = await this.prisma.course.findUnique({
+      where: { id: courseId },
+    });
+    if (!course) throw new NotFoundException('Курс не найден');
     return this.prisma.module.findMany({
       where: { courseId: courseId },
       orderBy: { position: 'asc' },
