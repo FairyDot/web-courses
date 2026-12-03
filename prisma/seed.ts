@@ -189,7 +189,20 @@ async function main() {
                 exerciseIndex === 0 ? originalLesson?.exerciseBlock : undefined;
               const exerciseId =
                 originalBlock?.exercise?.id ?? seedId(exerciseKey);
+              const blockId =
+                originalBlock?.id ?? seedId(`${exerciseKey}/block`);
+              const blockData = {
+                type: 'EXERCISE' as const,
+                position: exerciseIndex + 3,
+                lessonId,
+              };
+              await tx.lessonBlock.upsert({
+                where: { id: blockId },
+                create: { id: blockId, ...blockData },
+                update: blockData,
+              });
               const exerciseData = {
+                lessonBlock: { connect: { id: blockId } },
                 title:
                   exercise.type === 'TEXT_INPUT'
                     ? 'Впиши ответ'
@@ -239,20 +252,6 @@ async function main() {
                   });
                 }
               }
-
-              const blockId =
-                originalBlock?.id ?? seedId(`${exerciseKey}/block`);
-              const blockData = {
-                type: 'EXERCISE' as const,
-                position: exerciseIndex + 3,
-                lessonId,
-                exerciseId,
-              };
-              await tx.lessonBlock.upsert({
-                where: { id: blockId },
-                create: { id: blockId, ...blockData },
-                update: blockData,
-              });
             }
           }
         }
