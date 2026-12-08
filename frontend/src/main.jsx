@@ -11,13 +11,13 @@ import {
   X,
 } from 'lucide-react';
 import { SessionProvider, useSession } from './lib/session.jsx';
-import { Catalog, Progress, Study } from './atlas/Study.jsx';
-import { Editor, NewCourse, StudioList } from './atlas/Studio.jsx';
-import { Empty, Form, go, link, usePath } from './atlas/common.jsx';
-import './atlas/atlas.css';
-import './atlas/deck.css';
-import './atlas/shelf.css';
-import './atlas/studio.css';
+import { Catalog, Progress, Study } from './deck/Study.jsx';
+import { Editor, NewCourse, StudioList } from './deck/Studio.jsx';
+import { Empty, Form, go, link, usePath } from './deck/common.jsx';
+import './deck/app.css';
+import './deck/deck.css';
+import './deck/shelf.css';
+import './deck/studio.css';
 
 const BRAND = 'Codeck';
 
@@ -65,6 +65,13 @@ function Auth({ returnPath }) {
           ? 'Аккаунт нужен, чтобы сохранять пройденные карты.'
           : 'Продолжи с той карты, на которой остановился.'}
       </p>
+      {register && (
+        <p className="demo-note">
+          Демонстрационный учебный проект. Пожалуйста, не используйте реальные личные данные и
+          пароли от действующих сервисов — для тестирования достаточно вымышленного e-mail
+          (например, <code>user@example.com</code>).
+        </p>
+      )}
       <Form
         key={String(register)}
         label={register ? 'Создать аккаунт' : 'Войти'}
@@ -114,7 +121,7 @@ function Auth({ returnPath }) {
 }
 function App() {
   const path = usePath(),
-    page = !path[0] || path[0] === 'atlas' ? 'catalog' : path[0],
+    page = !path[0] ? 'catalog' : path[0],
     s = useSession(),
     [menu, setMenu] = useState(false),
     [error, setError] = useState('');

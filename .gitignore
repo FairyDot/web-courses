@@ -1,1 +1,5 @@
 .env
+
+# юридические страницы, пока не подключены
+frontend/src/deck/legal.jsx
+frontend/src/deck/legal.css
