@@ -1,0 +1,19 @@
+# Локальная база для разработки. Запуск из корня: docker compose -f backend/compose.yaml up -d
+name: web-courses-dev
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+    - "5432:5432"
+    volumes:
+    - postgres-data-v2:/var/lib/postgresql
+
+volumes:
+  postgres-data-v2:
+    # Существующий том с локальными данными
+    name: web-courses_postgres-data-v2
