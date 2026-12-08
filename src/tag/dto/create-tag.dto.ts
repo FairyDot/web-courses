@@ -1,8 +1,10 @@
 import { IsString, Matches, MaxLength } from 'class-validator';
+import { Trim } from '../../common/trim.decorator.js';
 
 export class CreateTagDto {
-  @IsString()
-  @Matches(/\S/)
-  @MaxLength(100)
+  @Trim()
+  @IsString({ message: 'Название тега должно быть строкой' })
+  @Matches(/\S/, { message: 'Заполните название тега' })
+  @MaxLength(100, { message: 'Название тега — максимум 100 символов' })
   name: string;
 }
