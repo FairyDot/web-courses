@@ -48,7 +48,7 @@ export class LessonBlockService {
     userId: string,
     dto: CreateLessonBlockDto,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     await this.getLesson(courseId, moduleId, lessonId);
     this.validate(dto.type, dto.content);
     return this.prisma.lessonBlock.create({
@@ -69,7 +69,7 @@ export class LessonBlockService {
   ) {
     await this.getLesson(courseId, moduleId, lessonId);
     const blocks = await this.prisma.lessonBlock.findMany({
-      where: { lessonId },
+      where: { lessonId, lesson: { module: { course: { status: 'PUBLISHED' } } } },
       orderBy: [{ position: 'asc' }, { id: 'asc' }],
       include: {
         exercise: { select: { id: true } },
@@ -90,7 +90,7 @@ export class LessonBlockService {
     userId: string,
   ) {
     const block = await this.prisma.lessonBlock.findFirst({
-      where: { id, lessonId, lesson: { moduleId, module: { courseId } } },
+      where: { id, lessonId, lesson: { moduleId, module: { courseId, course: { status: 'PUBLISHED' } } } },
       include: {
         exercise: { select: { id: true } },
         lessonBlockProgress: { where: { userId }, select: { id: true } },
@@ -109,7 +109,7 @@ export class LessonBlockService {
     userId: string,
     dto: UpdateLessonBlockDto,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     return this.prisma.$transaction(
       async (tx) => {
         const where = {
@@ -149,7 +149,7 @@ export class LessonBlockService {
     id: string,
     userId: string,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     return this.prisma.lessonBlock.delete({
       where: { id, lessonId, lesson: { moduleId, module: { courseId } } },
     });

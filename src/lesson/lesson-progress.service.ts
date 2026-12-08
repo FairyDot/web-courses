@@ -19,7 +19,7 @@ export class LessonProgressService {
       where: {
         id: blockId,
         lessonId,
-        lesson: { moduleId, module: { courseId } },
+        lesson: { moduleId, module: { courseId, course: { status: 'PUBLISHED' } } },
       },
     });
     if (!block) throw new NotFoundException('Блок урока не найден');

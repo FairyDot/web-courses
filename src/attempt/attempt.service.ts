@@ -16,7 +16,7 @@ export class AttemptService {
     return this.prisma.$transaction(
       async (tx) => {
         const exercise = await tx.exercise.findUnique({
-          where: { id: exerciseId },
+          where: { id: exerciseId, lessonBlock: { lesson: { module: { course: { status: 'PUBLISHED' } } } } },
         });
         if (!exercise) throw new NotFoundException('Задание не найдено');
         const isValid = await this.exerciseService.checkAnswer(

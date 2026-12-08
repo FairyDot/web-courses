@@ -47,7 +47,7 @@ export class ExerciseOptionService {
     userId: string,
     options: CreateOptionDto[],
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     return this.prisma.$transaction(
       async (tx) => {
         const exercise = await this.getExercise(tx, exerciseId, courseId);
@@ -77,7 +77,7 @@ export class ExerciseOptionService {
     userId: string,
     dto: UpdateOptionDto,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     return this.prisma.$transaction(
       async (tx) => {
         const exercise = await this.getExercise(tx, exerciseId, courseId);
@@ -108,7 +108,7 @@ export class ExerciseOptionService {
     courseId: string,
     userId: string,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     return this.prisma.$transaction(
       async (tx) => {
         const exercise = await this.getExercise(tx, exerciseId, courseId);
@@ -130,7 +130,7 @@ export class ExerciseOptionService {
       where: {
         id,
         exerciseId,
-        exercise: { lessonBlock: { lesson: { module: { courseId } } } },
+        exercise: { lessonBlock: { lesson: { module: { courseId, course: { status: 'PUBLISHED' } } } } },
       },
       select: { id: true, option: true, position: true },
     });

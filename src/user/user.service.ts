@@ -7,6 +7,7 @@ export class UserService {
 
   async progress(userId: string) {
     const courses = await this.prisma.course.findMany({
+      where: { status: 'PUBLISHED' },
       orderBy: { name: 'asc' },
       select: {
         id: true,

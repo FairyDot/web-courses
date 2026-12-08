@@ -23,7 +23,7 @@ export class ExerciseService {
 
   async getExerciseById(id: string) {
     const exercise = await this.prisma.exercise.findUnique({
-      where: { id },
+      where: { id, lessonBlock: { lesson: { module: { course: { status: 'PUBLISHED' } } } } },
       select: {
         id: true,
         title: true,
@@ -80,7 +80,7 @@ export class ExerciseService {
     userId: string,
     createExerciseDto: CreateExerciseDto,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     const block = await this.prisma.lessonBlock.findFirst({
       where: {
         id: lessonBlockId,
@@ -123,7 +123,7 @@ export class ExerciseService {
     userId: string,
     updateExerciseDto: UpdateExerciseDto,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     return this.prisma.$transaction(
       async (tx) => {
         const where = {
@@ -198,7 +198,7 @@ export class ExerciseService {
   }
 
   async delete(id: string, courseId: string, userId: string) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
 
     return this.prisma.$transaction(async (tx) => {
       const exercise = await tx.exercise.findFirst({

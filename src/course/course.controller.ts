@@ -1,3 +1,4 @@
+import { RequestChangesDto } from './dto/request-changes.dto.js';
 import {
   Controller,
   Get,
@@ -30,6 +31,78 @@ export class CourseController {
     @Authorizate('id') userId: string,
   ) {
     return this.courseService.create(createCourseDto, userId);
+  }
+
+  @Roles(Role.AUTHOR, Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Get('mine')
+  getMineCourses(@Authorizate('id') userId: string) {
+    return this.courseService.getMineCourses(userId);
+  }
+
+  @Roles(Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Get('all')
+  getAllCourses() {
+    return this.courseService.getAllCourses();
+  }
+
+  @Roles(Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Post(':id/unpublish')
+  unpublish(@Param('id', ParseUUIDPipe) id: string) {
+    return this.courseService.unpublish(id);
+  }
+
+  @Roles(Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Get('reviews')
+  getReviewsList() {
+    return this.courseService.getReviewsList();
+  }
+
+  @Roles(Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Get('reviews/:id')
+  getReview(@Param('id', ParseUUIDPipe) id: string) {
+    return this.courseService.getReview(id);
+  }
+
+  @Roles(Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Post('reviews/:id/approve')
+  approveCourse(@Param('id', ParseUUIDPipe) id: string) {
+    return this.courseService.approveCourse(id);
+  }
+
+  @Roles(Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Post('reviews/:id/request-changes')
+  requestChanges(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RequestChangesDto,
+  ) {
+    return this.courseService.requestChanges(id, dto.reviewComment);
+  }
+
+  @Roles(Role.AUTHOR, Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Get(':id/editor')
+  getCourseForEditor(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Authorizate('id') userId: string,
+  ) {
+    return this.courseService.getCourseForEditor(id, userId);
+  }
+
+  @Roles(Role.AUTHOR, Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Post(':id/submit-for-review')
+  submitForReview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Authorizate('id') userId: string,
+  ) {
+    return this.courseService.submitForReview(id, userId);
   }
 
   @Roles(Role.AUTHOR, Role.ADMIN, Role.USER)

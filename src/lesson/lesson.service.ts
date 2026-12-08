@@ -19,7 +19,7 @@ export class LessonService {
     moduleId: string,
   ) {
     const lesson = await this.prisma.lesson.findUnique({
-      where: { id, moduleId, module: { courseId } },
+      where: { id, moduleId, module: { courseId, course: { status: 'PUBLISHED' } } },
       select: {
         id: true,
         name: true,
@@ -102,7 +102,7 @@ export class LessonService {
     createLessonDto: CreateLessonDto,
     userId: string,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     const { name, description, position } = createLessonDto;
     const course = await this.prisma.module.findUnique({
       where: { id: moduleId, course: { id: courseId } },
@@ -120,7 +120,7 @@ export class LessonService {
     updateLessonDto: UpdateLessonDto,
     userId: string,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     const { name, description, position } = updateLessonDto;
     return await this.prisma.lesson.update({
       where: { id, module: { id: moduleId, course: { id: courseId } } },
@@ -130,7 +130,7 @@ export class LessonService {
 
   async findAll(courseId: string, moduleId: string) {
     const courseModule = await this.prisma.module.findFirst({
-      where: { id: moduleId, courseId },
+      where: { id: moduleId, courseId, course: { status: 'PUBLISHED' } },
     });
     if (!courseModule) throw new NotFoundException('Модуль не найден');
     return await this.prisma.lesson.findMany({
@@ -139,7 +139,7 @@ export class LessonService {
     });
   }
   async delete(id: string, courseId: string, moduleId: string, userId: string) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     return this.prisma.lesson.delete({
       where: { id, module: { id: moduleId, course: { id: courseId } } },
     });

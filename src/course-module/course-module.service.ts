@@ -15,7 +15,7 @@ export class CourseModuleService {
     userId: string,
     courseId: string,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     const { name, position } = createCourseModuleDto;
     const courseModule = await this.prisma.module.create({
       data: { name, position, course: { connect: { id: courseId } } },
@@ -25,7 +25,7 @@ export class CourseModuleService {
 
   async findAll(courseId: string) {
     const course = await this.prisma.course.findUnique({
-      where: { id: courseId },
+      where: { id: courseId, status: 'PUBLISHED' },
     });
     if (!course) throw new NotFoundException('Курс не найден');
     return this.prisma.module.findMany({
@@ -36,7 +36,7 @@ export class CourseModuleService {
 
   async findOne(courseId: string, id: string) {
     return await this.prisma.module.findUniqueOrThrow({
-      where: { id, courseId },
+      where: { id, courseId, course: { status: 'PUBLISHED' } },
     });
   }
 
@@ -46,7 +46,7 @@ export class CourseModuleService {
     userId: string,
     courseId: string,
   ) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     const { name, position } = updateCourseModuleDto;
     return await this.prisma.module.update({
       where: { id, courseId },
@@ -55,7 +55,7 @@ export class CourseModuleService {
   }
 
   async remove(id: string, userId: string, courseId: string) {
-    await this.accessService.ensureAccess(courseId, userId);
+    await this.accessService.ensureEditable(courseId, userId);
     return this.prisma.module.delete({ where: { id, courseId } });
   }
 }
