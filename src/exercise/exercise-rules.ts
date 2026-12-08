@@ -5,7 +5,7 @@ export function validateExercise(
   type: Exercise_Type,
   acceptedAnswers: string[],
 ) {
-  if (type === Exercise_Type.CODE) {
+  if (!Object.values(Exercise_Type).includes(type)) {
     throw new BadRequestException('Проверка кода пока не поддерживается');
   }
   if (type === Exercise_Type.TEXT_INPUT && !acceptedAnswers.length) {
@@ -30,6 +30,7 @@ export function validateOptions(
       'Варианты доступны только для заданий с выбором',
     );
   }
+  if (options.length > 32) throw new BadRequestException('У задания может быть не более 32 вариантов ответа');
   if (options.length < 2) {
     throw new BadRequestException('Укажите хотя бы два варианта ответа');
   }

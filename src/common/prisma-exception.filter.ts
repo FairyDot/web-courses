@@ -8,7 +8,12 @@ export class PrismaExceptionFilter implements ExceptionFilter {
     const response = host.switchToHttp().getResponse<Response>();
     const errors: Record<string, { status: number; message: string }> = {
       P2025: { status: 404, message: 'Запись не найдена' },
-      P2002: { status: 409, message: 'Такая запись уже существует' },
+      P2002: {
+        status: 409,
+        message: JSON.stringify(exception.meta).includes('position')
+          ? 'Эта позиция уже занята. Выберите другую позицию.'
+          : 'Такая запись уже существует',
+      },
       P2003: { status: 409, message: 'Операция нарушает связи данных' },
       P2034: { status: 409, message: 'Данные изменились, повторите запрос' },
     };

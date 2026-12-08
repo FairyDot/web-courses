@@ -18,10 +18,16 @@ enum LessonBlockType {
   EXERCISE
 }
 
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  PENDING_REVIEW
+  CHANGES_REQUESTED
+}
+
 enum Exercise_Type {
   SINGLE_CHOICE
   MULTIPLE_CHOICE
-  CODE
   TEXT_INPUT
 }
 
@@ -49,13 +55,17 @@ model User {
 }
 
 model Course {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  authorId  String   @db.Uuid
-  user      User?    @relation(fields: [authorId], references: [id])
-  modules   Module[]
+  id            String       @id @default(uuid()) @db.Uuid
+  name          String
+  description   String
+  status        CourseStatus @default(DRAFT)
+  createdAt     DateTime     @default(now())
+  submittedAt   DateTime?
+  reviewComment String?
+  updatedAt     DateTime     @updatedAt
+  authorId      String       @db.Uuid
+  user          User?        @relation(fields: [authorId], references: [id])
+  modules       Module[]
 
   @@map("Courses")
 }
@@ -71,6 +81,7 @@ model Module {
   lessons Lesson[]
   course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
+  @@unique([courseId, position])
   @@map("Modules")
 }
 
@@ -86,6 +97,7 @@ model Lesson {
   lessonProgress LessonProgress[]
   module         Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
 
+  @@unique([moduleId, position])
   @@map("Lessons")
 }
 
@@ -101,6 +113,7 @@ model LessonBlock {
   exercise            Exercise?
   lessonBlockProgress LessonBlockProgress[]
 
+  @@unique([lessonId, position])
   @@map("Lesson_Blocks")
 }
 
@@ -147,6 +160,7 @@ model ExerciseOption {
   exerciseId String   @db.Uuid
   exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 
+  @@unique([exerciseId, position])
   @@map("Exercise_Options")
 }
 
@@ -194,3 +208,4 @@ model Card {
   correctAnswer String
   TagId         Tag[]
 }
+
