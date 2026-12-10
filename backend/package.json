@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
-    "seed:atlas": "tsx prisma/seed-atlas.ts",
+    "seed:demo": "tsx prisma/seed-demo.ts",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",

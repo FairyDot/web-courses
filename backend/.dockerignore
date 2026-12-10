@@ -1,0 +1,17 @@
+node_modules
+dist
+src/generated
+.env
+.env.*
+*.zip
+*.tsbuildinfo
+coverage
+.crud-test-dist
+.agents
+.claude
+.windsurf
+web-courses-requests
+compose.yaml
+Dockerfile
+.dockerignore
+.git

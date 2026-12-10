@@ -4,7 +4,7 @@ import { hash } from 'argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client.js';
 import type { CourseStatus, Role } from '../src/generated/prisma/enums.js';
-import { directions, type Check, type Direction } from './atlas-content.js';
+import { directions, type Check, type Direction } from './demo-content.js';
 
 type Tx = Prisma.TransactionClient;
 const profiles: { role: Role; slug: string; name: string }[] = [
@@ -195,7 +195,7 @@ async function main() {
         ...p,
         password,
         passwordHash: await hash(password),
-        email: p.slug + '@atlas.example.test',
+        email: p.slug + '@codeck.example.test',
       };
     }),
   );
