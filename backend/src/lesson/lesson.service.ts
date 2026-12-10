@@ -4,6 +4,8 @@ import { LessonProgressService } from './lesson-progress.service.js';
 import { CreateLessonDto } from './dto/create-lesson.dto.js';
 import { UpdateLessonDto } from './dto/update-lesson.dto.js';
 import { CourseAccessService } from '../course/course-access.service.js';
+import { learnableCourse } from '../course/learner-access.js';
+import { HINT_AFTER_FAILS } from '../learning/hint.js';
 
 @Injectable()
 export class LessonService {
@@ -19,7 +21,7 @@ export class LessonService {
     moduleId: string,
   ) {
     const lesson = await this.prisma.lesson.findUnique({
-      where: { id, moduleId, module: { courseId, course: { status: 'PUBLISHED' } } },
+      where: { id, moduleId, module: { courseId, course: learnableCourse(userId) } },
       select: {
         id: true,
         name: true,
@@ -56,14 +58,38 @@ export class LessonService {
       userId,
       id,
     );
+    const exerciseIds = lesson.lessonBlocks.flatMap((b) =>
+      b.exercise ? [b.exercise.id] : [],
+    );
+    const failed = exerciseIds.length
+      ? await this.prisma.attempt.groupBy({
+          by: ['exerciseId'],
+          where: { userId, status: 'FAILED', exerciseId: { in: exerciseIds } },
+          _count: { _all: true },
+        })
+      : [];
+    const fails = new Map(failed.map((f) => [f.exerciseId, f._count._all]));
     return {
       lesson: {
         ...lesson,
         lessonBlocks: lesson.lessonBlocks.map(
-          ({ lessonBlockProgress, ...block }) => ({
-            ...block,
-            isCompleted: lessonBlockProgress.length > 0,
-          }),
+          ({ lessonBlockProgress, exercise, ...block }) => {
+            const isCompleted = lessonBlockProgress.length > 0;
+            if (!exercise) return { ...block, exercise, isCompleted };
+            const { hint, ...rest } = exercise;
+            const failedAttempts = fails.get(exercise.id) ?? 0;
+            const showHint = isCompleted || failedAttempts >= HINT_AFTER_FAILS;
+            return {
+              ...block,
+              isCompleted,
+              exercise: {
+                ...rest,
+                failedAttempts,
+                hasHint: Boolean(hint),
+                hint: showHint ? hint : null,
+              },
+            };
+          },
         ),
       },
       progressPercent,

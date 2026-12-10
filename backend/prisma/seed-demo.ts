@@ -70,6 +70,7 @@ async function seedCourse(
       name,
       description,
       status,
+      publishedAt: status === 'PUBLISHED' ? new Date() : null,
       submittedAt: [
         'PUBLISHED',
         'PENDING_REVIEW',

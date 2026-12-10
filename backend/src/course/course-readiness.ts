@@ -1,3 +1,4 @@
+import { fromMarkdown } from 'mdast-util-from-markdown';
 import { Prisma } from '../generated/prisma/client.js';
 import {
   validateExercise,
@@ -39,7 +40,58 @@ export const readinessContent = {
   },
 } as const satisfies Prisma.CourseInclude;
 
-type Course = Prisma.CourseGetPayload<{ include: typeof readinessContent }>;
+type Course = Pick<
+  Prisma.CourseGetPayload<{ include: typeof readinessContent }>,
+  'name' | 'description' | 'modules'
+>;
+
+// Заголовки и служебная разметка не заменяют объяснение в отдельном шаге.
+type MarkdownNode = {
+  type: string;
+  value?: string;
+  children?: MarkdownNode[];
+};
+
+function theoryText(node: MarkdownNode): string {
+  if (node.type === 'heading' || node.type === 'html') return '';
+  if (node.type === 'text' || node.type === 'inlineCode')
+    return node.value ?? '';
+  if (node.type === 'code') return (node.value ?? '') + '\n';
+
+  const text = node.children?.map(theoryText).join('') ?? '';
+  return node.type === 'paragraph' ? text + '\n' : text;
+}
+
+const wordSegmenter = new Intl.Segmenter('ru', { granularity: 'word' });
+
+function wordsOf(text: string) {
+  const words: string[] = [];
+  for (const segment of wordSegmenter.segment(text)) {
+    if (segment.isWordLike) words.push(segment.segment.toLowerCase());
+  }
+  return words;
+}
+
+// title — название урока. Шаг, который только повторяет его другими
+// словами из того же названия, считается заглушкой.
+export function theoryIssue(
+  content: string | null,
+  title?: string,
+): string | undefined {
+  if (!content?.trim()) return 'заполните текст.';
+
+  const words = wordsOf(theoryText(fromMarkdown(content)));
+  if (words.length === 0)
+    return 'добавьте учебное объяснение: заголовков и оформления недостаточно.';
+  if (words.length === 1)
+    return 'теория содержит только одно слово: добавьте учебное объяснение.';
+
+  const titleWords = new Set(wordsOf(title ?? ''));
+  if (titleWords.size && words.every((word) => titleWords.has(word)))
+    return 'текст только повторяет название урока: добавьте учебное объяснение.';
+
+  return undefined;
+}
 
 export function readinessIssues(course: Course) {
   const issues: string[] = [];
@@ -57,7 +109,8 @@ export function readinessIssues(course: Course) {
       for (const block of lesson.lessonBlocks) {
         const label = where + ', блок ' + block.position + ' — ';
         if (block.type === 'TEXT') {
-          if (!block.content?.trim()) issues.push(label + 'заполните текст.');
+          const issue = theoryIssue(block.content, lesson.name);
+          if (issue) issues.push(label + issue);
           continue;
         }
         const ex = block.exercise;

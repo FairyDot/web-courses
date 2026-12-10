@@ -21,6 +21,8 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma7.config.ts ./
+# Корневой сертификат Минцифры для запросов к GigaChat (см. src/common/extra-ca.ts)
+COPY --from=builder /app/certs ./certs
 # Сиды импортируют сгенерированный клиент из src/generated
 COPY --from=builder /app/src/generated ./src/generated
 

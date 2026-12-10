@@ -115,7 +115,7 @@ async function seedCourse(
   const authorId = await findAuthor(tx, course.id);
   await tx.course.upsert({
     where: { id: course.id },
-    create: { id: course.id, name: course.name, description: course.description, status: 'PUBLISHED', authorId },
+    create: { id: course.id, name: course.name, description: course.description, status: 'PUBLISHED', publishedAt: new Date(), authorId },
     update: { name: course.name, description: course.description },
   });
 
@@ -236,6 +236,8 @@ async function seedCourse(
   }
 }
 
+const cardTag = (suit: string) => (suit === 'JS' ? 'JavaScript' : suit);
+
 async function seedCards(tx: Tx, tagIds: Map<string, string>) {
   const cardHasType = 'type' in Prisma.CardScalarFieldEnum;
   for (const [index, card] of cardDeck.entries()) {
@@ -243,7 +245,7 @@ async function seedCards(tx: Tx, tagIds: Map<string, string>) {
       name: cardName(card, index),
       content: card.content,
       correctAnswer: card.correctAnswer,
-      TagId: { connect: { id: tagIds.get(card.suit)! } },
+      TagId: { connect: { id: tagIds.get(cardTag(card.suit))! } },
       ...(cardHasType ? { type: card.type } : {}),
     };
     const id = seedId(htmlCourse.id, `card/${card.key}`);
@@ -267,7 +269,7 @@ async function main() {
     await prisma.$transaction(
       async (tx) => {
         const tagNames = new Set<string>([
-          ...cardDeck.map((c) => c.suit),
+          ...cardDeck.map((c) => cardTag(c.suit)),
           ...courses.flatMap((c) => c.modules.flatMap((m) => m.lessons.flatMap((l) => l.exercises.flatMap((e) => [...e.tags])))),
         ]);
         const tagIds = new Map<string, string>();

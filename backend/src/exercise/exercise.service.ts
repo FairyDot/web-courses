@@ -29,7 +29,6 @@ export class ExerciseService {
         title: true,
         description: true,
         type: true,
-        hint: true,
         exerciseOptions: {
           orderBy: { position: 'asc' },
           select: {

@@ -15,6 +15,9 @@ import { CardModule } from './card/card.module.js';
 import { LessonBlockModule } from './lesson-block/lesson-block.module.js';
 
 import { TagModule } from './tag/tag.module.js';
+import { LearningModule } from './learning/learning.module.js';
+import { ReviewModule } from './review/review.module.js';
+import { CourseReviewModule } from './course-review/course-review.module.js';
 
 @Module({
   imports: [
@@ -30,6 +33,9 @@ import { TagModule } from './tag/tag.module.js';
     UserModule,
     CourseModuleModule,
     CardModule,
+    LearningModule,
+    ReviewModule,
+    CourseReviewModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -31,6 +31,22 @@ enum Exercise_Type {
   TEXT_INPUT
 }
 
+enum CardType {
+  INPUT
+  THEORY
+}
+
+enum AchievementKind {
+  FIRST_LESSON
+  LESSONS_DONE
+  MODULE_DONE
+  COURSE_DONE
+  NO_MISTAKES_LESSON
+  PERFECT_COURSE
+  STREAK
+  COURSES_DONE
+}
+
 enum AttemptStatus {
   PENDING
   PASSED
@@ -50,6 +66,10 @@ model User {
   lessonProgresses    LessonProgress[]
   lessonBlockProgress LessonBlockProgress[]
   courses             Course[]
+  enrollments         Enrollment[]
+  activities          UserActivity[]
+  tagStats            TagStat[]
+  achievements        UserAchievement[]
 
   @@map("Users")
 }
@@ -62,10 +82,15 @@ model Course {
   createdAt     DateTime     @default(now())
   submittedAt   DateTime?
   reviewComment String?
+  aiReport      Json?
+  aiReviewedAt  DateTime?
+  publishedAt   DateTime?
   updatedAt     DateTime     @updatedAt
   authorId      String       @db.Uuid
   user          User?        @relation(fields: [authorId], references: [id])
   modules       Module[]
+  enrollments   Enrollment[]
+  achievements  Achievement[]
 
   @@map("Courses")
 }
@@ -78,8 +103,9 @@ model Module {
   updatedAt DateTime @updatedAt
   courseId  String   @db.Uuid
 
-  lessons Lesson[]
-  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons      Lesson[]
+  achievements Achievement[]
+  course       Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([courseId, position])
   @@map("Modules")
@@ -170,6 +196,7 @@ model Tag {
 
   exercise Exercise[]
   card     Card[]
+  stats    TagStat[]
 
   @@map("Tags")
 }
@@ -206,6 +233,85 @@ model Card {
   Tries_count   Int     @default(0)
   userAnswer    String?
   correctAnswer String
+  type          CardType @default(INPUT)
   TagId         Tag[]
+}
+
+model Enrollment {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  courseId    String    @db.Uuid
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+  @@map("Enrollments")
+}
+
+model UserActivity {
+  userId String   @db.Uuid
+  date   DateTime @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
+  @@map("User_activity")
+}
+
+model TagStat {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  tagId         String    @db.Uuid
+  mistakes      Int       @default(0)
+  streak        Int       @default(0)
+  lastMistakeAt DateTime?
+  lastReviewAt  DateTime?
+  dueAt         DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tagId])
+  @@index([userId, dueAt])
+  @@map("Tag_stats")
+}
+
+model Achievement {
+  id          String          @id @default(uuid()) @db.Uuid
+  courseId    String?         @db.Uuid
+  moduleId    String?         @db.Uuid
+  kind        AchievementKind
+  threshold   Int?
+  title       String
+  description String
+  icon        String
+  generated   Boolean         @default(true)
+  edited      Boolean         @default(false)
+  archived    Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  course Course?           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module Module?           @relation(fields: [moduleId], references: [id], onDelete: SetNull)
+  users  UserAchievement[]
+
+  @@index([courseId])
+  @@map("Achievements")
+}
+
+model UserAchievement {
+  userId        String   @db.Uuid
+  achievementId String   @db.Uuid
+  earnedAt      DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@id([userId, achievementId])
+  @@map("User_achievements")
 }
 

@@ -4,10 +4,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { learnableCourse } from '../course/learner-access.js';
+import { LearningService } from '../learning/learning.service.js';
 
 @Injectable()
 export class LessonProgressService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly learning: LearningService,
+  ) {}
   async completeTextBlock(
     userId: string,
     lessonId: string,
@@ -19,7 +24,7 @@ export class LessonProgressService {
       where: {
         id: blockId,
         lessonId,
-        lesson: { moduleId, module: { courseId, course: { status: 'PUBLISHED' } } },
+        lesson: { moduleId, module: { courseId, course: learnableCourse(userId) } },
       },
     });
     if (!block) throw new NotFoundException('Блок урока не найден');
@@ -42,8 +47,11 @@ export class LessonProgressService {
         blockId,
       },
     });
-
-    return completion;
+    const newAchievements = await this.learning.afterBlockCompleted(
+      userId,
+      blockId,
+    );
+    return { ...completion, newAchievements };
   }
   async completeExerciseBlock(userId: string, lessonBlockId: string) {
     const block = await this.prisma.lessonBlock.findUnique({

@@ -1,4 +1,3 @@
-import { RequestChangesDto } from './dto/request-changes.dto.js';
 import {
   Controller,
   Get,
@@ -18,6 +17,8 @@ import { Authorizate } from '../auth/decorators/authorizate.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { Role } from '../generated/prisma/enums.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { CreateAchievementDto } from '../learning/dto/create-achievement.dto.js';
+import { UpdateAchievementDto } from '../learning/dto/update-achievement.dto.js';
 
 @Authorization()
 @Controller('course')
@@ -54,37 +55,6 @@ export class CourseController {
     return this.courseService.unpublish(id);
   }
 
-  @Roles(Role.ADMIN)
-  @UseGuards(RolesGuard)
-  @Get('reviews')
-  getReviewsList() {
-    return this.courseService.getReviewsList();
-  }
-
-  @Roles(Role.ADMIN)
-  @UseGuards(RolesGuard)
-  @Get('reviews/:id')
-  getReview(@Param('id', ParseUUIDPipe) id: string) {
-    return this.courseService.getReview(id);
-  }
-
-  @Roles(Role.ADMIN)
-  @UseGuards(RolesGuard)
-  @Post('reviews/:id/approve')
-  approveCourse(@Param('id', ParseUUIDPipe) id: string) {
-    return this.courseService.approveCourse(id);
-  }
-
-  @Roles(Role.ADMIN)
-  @UseGuards(RolesGuard)
-  @Post('reviews/:id/request-changes')
-  requestChanges(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: RequestChangesDto,
-  ) {
-    return this.courseService.requestChanges(id, dto.reviewComment);
-  }
-
   @Roles(Role.AUTHOR, Role.ADMIN)
   @UseGuards(RolesGuard)
   @Get(':id/editor')
@@ -105,6 +75,70 @@ export class CourseController {
     return this.courseService.submitForReview(id, userId);
   }
 
+  @Roles(Role.AUTHOR, Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Post(':id/revise')
+  revise(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Authorizate('id') userId: string,
+  ) {
+    return this.courseService.revise(id, userId);
+  }
+
+  @Roles(Role.AUTHOR, Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Get(':id/stats')
+  getStats(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Authorizate('id') userId: string,
+  ) {
+    return this.courseService.getStats(id, userId);
+  }
+
+  @Roles(Role.AUTHOR, Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Get(':id/achievements')
+  achievements(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Authorizate('id') userId: string,
+  ) {
+    return this.courseService.courseAchievements(id, userId);
+  }
+
+  @Roles(Role.AUTHOR, Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Post(':id/achievements')
+  createAchievement(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Authorizate('id') userId: string,
+    @Body() dto: CreateAchievementDto,
+  ) {
+    return this.courseService.createAchievement(id, userId, dto);
+  }
+
+  @Roles(Role.AUTHOR, Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Patch(':id/achievements/:achievementId')
+  updateAchievement(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('achievementId', ParseUUIDPipe) achievementId: string,
+    @Authorizate('id') userId: string,
+    @Body() dto: UpdateAchievementDto,
+  ) {
+    return this.courseService.updateAchievement(id, achievementId, userId, dto);
+  }
+
+  @Roles(Role.AUTHOR, Role.ADMIN)
+  @UseGuards(RolesGuard)
+  @Delete(':id/achievements/:achievementId')
+  removeAchievement(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('achievementId', ParseUUIDPipe) achievementId: string,
+    @Authorizate('id') userId: string,
+  ) {
+    return this.courseService.removeAchievement(id, achievementId, userId);
+  }
+
   @Roles(Role.AUTHOR, Role.ADMIN, Role.USER)
   @UseGuards(RolesGuard)
   @Get()
@@ -115,8 +149,11 @@ export class CourseController {
   @Roles(Role.AUTHOR, Role.ADMIN, Role.USER)
   @UseGuards(RolesGuard)
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.courseService.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Authorizate('id') userId: string,
+  ) {
+    return this.courseService.findOne(id, userId);
   }
 
   @Roles(Role.AUTHOR, Role.ADMIN)

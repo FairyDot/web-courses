@@ -10,6 +10,7 @@ import { CreateLessonBlockDto } from './dto/create-lesson-block.dto.js';
 import { UpdateLessonBlockDto } from './dto/update-lesson-block.dto.js';
 import { LessonBlockType } from '../generated/prisma/enums.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { learnableCourse } from '../course/learner-access.js';
 
 @Injectable()
 export class LessonBlockService {
@@ -69,7 +70,7 @@ export class LessonBlockService {
   ) {
     await this.getLesson(courseId, moduleId, lessonId);
     const blocks = await this.prisma.lessonBlock.findMany({
-      where: { lessonId, lesson: { module: { course: { status: 'PUBLISHED' } } } },
+      where: { lessonId, lesson: { module: { course: learnableCourse(userId) } } },
       orderBy: [{ position: 'asc' }, { id: 'asc' }],
       include: {
         exercise: { select: { id: true } },
@@ -90,7 +91,7 @@ export class LessonBlockService {
     userId: string,
   ) {
     const block = await this.prisma.lessonBlock.findFirst({
-      where: { id, lessonId, lesson: { moduleId, module: { courseId, course: { status: 'PUBLISHED' } } } },
+      where: { id, lessonId, lesson: { moduleId, module: { courseId, course: learnableCourse(userId) } } },
       include: {
         exercise: { select: { id: true } },
         lessonBlockProgress: { where: { userId }, select: { id: true } },
