@@ -12,7 +12,7 @@ export class ExerciseAnswerDto {
   @ArrayNotEmpty()
   @ArrayUnique()
   @IsUUID(undefined, { each: true })
-  @ArrayMaxSize(32)
+  @ArrayMaxSize(10)
   option_ids?: string[];
 
   @ValidateIf((_, value) => value !== undefined)

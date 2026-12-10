@@ -30,7 +30,9 @@ export function validateOptions(
       'Варианты доступны только для заданий с выбором',
     );
   }
-  if (options.length > 32) throw new BadRequestException('У задания может быть не более 32 вариантов ответа');
+  if (options.length > 10) {
+    throw new BadRequestException('Укажите не более 10 вариантов ответа');
+  }
   if (options.length < 2) {
     throw new BadRequestException('Укажите хотя бы два варианта ответа');
   }

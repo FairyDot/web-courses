@@ -43,7 +43,7 @@ export class CreateExerciseDto {
 
   @Trim()
   @IsArray({ message: 'Допустимые ответы — это список' })
-  @ArrayMaxSize(32, { message: 'Допустимых ответов — не больше 32' })
+  @ArrayMaxSize(10, { message: 'Допустимых ответов — не больше 10' })
   @ArrayUnique({ message: 'Допустимые ответы не должны повторяться' })
   @IsString({ each: true, message: 'Каждый допустимый ответ — строка' })
   @Matches(/\S/, { each: true, message: 'Допустимый ответ не может быть пустым' })
