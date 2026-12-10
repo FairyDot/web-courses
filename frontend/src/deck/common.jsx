@@ -151,7 +151,7 @@ export function Row({ href, title, meta }) {
 }
 export const statuses = {
   DRAFT: 'Черновик',
-  PENDING_REVIEW: 'На проверке',
+  PENDING_REVIEW: 'Проверяет ИИ',
   PUBLISHED: 'Опубликован',
   CHANGES_REQUESTED: 'На доработке',
 };

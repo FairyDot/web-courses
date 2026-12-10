@@ -9,6 +9,11 @@ export function SessionProvider({ children }) {
   const [user, setUser] = useState(null);
   const [courses, setCourses] = useState(null);
   const [error, setError] = useState('');
+  const [reviewDue, setReviewDue] = useState(0);
+
+  const loadReview = useCallback(async () => {
+    try { setReviewDue((await Api.reviewStats()).due ?? 0); } catch { setReviewDue(0); }
+  }, []);
 
   const loadPersonal = useCallback(async () => {
     const [profile, progress] = await Promise.all([Api.me(), Api.progress()]);
@@ -16,7 +21,8 @@ export function SessionProvider({ children }) {
     setCourses(progress);
     setStatus('ready');
     setError('');
-  }, []);
+    loadReview();
+  }, [loadReview]);
 
   const restore = useCallback(() => {
     setStatus('loading');
@@ -31,12 +37,14 @@ export function SessionProvider({ children }) {
   useEffect(restore, [restore]);
 
   const value = useMemo(() => ({
-    status, user, courses, error, restore,
+    status, user, courses, error, restore, reviewDue,
+    reloadReview: loadReview,
+    async reloadUser() { setUser(await Api.me()); },
     isAuthor: user?.role === 'AUTHOR' || user?.role === 'ADMIN',
     isAdmin: user?.role === 'ADMIN',
     canEdit: (course) => Boolean(user && course && ['DRAFT', 'CHANGES_REQUESTED'].includes(course.status) && (user.role === 'ADMIN' || (user.role === 'AUTHOR' && course.authorId === user.id))),
     async signIn(mode, body) { await apiSignIn(mode, body); await loadPersonal(); },
-    async signOut() { await apiSignOut(); setUser(null); setCourses(null); setStatus('guest'); },
+    async signOut() { await apiSignOut(); setUser(null); setCourses(null); setReviewDue(0); setStatus('guest'); },
     async reloadProgress() { setCourses(await Api.progress()); },
     markBlock(lessonId, blockId) {
       if (!blockId) return;
@@ -49,7 +57,7 @@ export function SessionProvider({ children }) {
         })),
       })));
     },
-  }), [status, user, courses, error, restore, loadPersonal]);
+  }), [status, user, courses, error, restore, loadPersonal, reviewDue, loadReview]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -2,14 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import {
   AlertTriangle,
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
-  ArrowUp,
   Bold,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  GripVertical,
   Code,
   Pencil,
   SquareCode,
@@ -23,13 +22,19 @@ import {
   List,
   ListChecks,
   ListTree,
+  Loader2,
   Plus,
   Send,
+  Sparkles,
   Trash2,
+  Trophy,
+  Users,
+  Undo2,
   X,
 } from 'lucide-react';
 import { Api } from '../api/endpoints.js';
 import {
+  LIMITS,
   emptyExercise,
   isChoice,
   optionsOf,
@@ -52,6 +57,9 @@ import {
 import { rankOf, Suit } from './Deck.jsx';
 import { DeckBox } from './Study.jsx';
 import { moduleTech, techOf } from './tech.js';
+import { StudioAchievements } from './StudioAchievements.jsx';
+import { StudioStats } from './StudioStats.jsx';
+import { DragHandle, moveItem, useDragSort } from './dragSort.jsx';
 
 const byPos = (a, b) => (a.position ?? 0) - (b.position ?? 0);
 const sorted = (items) => [...(items ?? [])].sort(byPos);
@@ -69,16 +77,6 @@ function Count({ value, max }) {
       {n} / {max}
     </small>
   );
-}
-
-async function swap(items, i, j, save) {
-  const a = items[i],
-    b = items[j];
-  if (!a || !b) return;
-  const tmp = nextPos(items);
-  await save(a, tmp);
-  await save(b, a.position);
-  await save(a, b.position);
 }
 
 const tagLoaders = {};
@@ -217,27 +215,19 @@ const canDelete = (session, c) =>
     ['DRAFT', 'CHANGES_REQUESTED'].includes(c.status)) ||
   (!c.authorId && ['DRAFT', 'CHANGES_REQUESTED'].includes(c.status));
 
-export function StudioList({ reviews = false, all = false }) {
+export function StudioList({ all = false }) {
   const session = useSession();
-  const courses = useData(
-    reviews ? '/course/reviews' : all ? '/course/all' : '/course/mine',
-  );
+  const courses = useData(all ? '/course/all' : '/course/mine');
   const [q, setQ] = useState('');
-  const base = reviews ? 'reviews' : 'studio';
   const date = (d) => new Date(d).toLocaleDateString('ru');
   return (
     <>
-      <PageHead
-        section={reviews ? 'Модерация' : 'Студия автора'}
-        title={reviews ? 'Курсы на проверке' : all ? 'Все курсы' : 'Мои курсы'}
-      >
-        {!reviews && (
-          <a className="primary" href={link('studio', 'new')}>
-            <Plus size={16} /> Создать курс
-          </a>
-        )}
+      <PageHead section="Студия автора" title={all ? 'Все курсы' : 'Мои курсы'}>
+        <a className="primary" href={link('studio', 'new')}>
+          <Plus size={16} /> Создать курс
+        </a>
       </PageHead>
-      {!reviews && session.isAdmin && (
+      {session.isAdmin && (
         <nav className="studio-tabs" aria-label="Какие курсы показать">
           <a href={link('studio')} aria-current={!all ? 'page' : undefined}>
             Мои курсы
@@ -270,33 +260,28 @@ export function StudioList({ reviews = false, all = false }) {
                   {shown.map((c, i) => (
                     <li key={c.id}>
                       <Suit tech={techOf(c.name, i)} size="sm" />
-                      <a className="sl-name" href={link(base, c.id)}>
+                      <a className="sl-name" href={link('studio', c.id)}>
                         <strong>{c.name}</strong>
                         <small>
                           {[
-                            (reviews || all) && c.user?.name,
-                            reviews
-                              ? c.submittedAt && 'отправлен ' + date(c.submittedAt)
-                              : c.updatedAt && 'изменён ' + date(c.updatedAt),
+                            all && c.user?.name,
+                            c.updatedAt && 'изменён ' + date(c.updatedAt),
+                            c.publishedAt &&
+                              c.status !== 'PUBLISHED' &&
+                              'ученики продолжают проходить',
+                            c._count?.enrollments > 0 &&
+                              plural(c._count.enrollments, 'ученик', 'ученика', 'учеников'),
                           ]
                             .filter(Boolean)
                             .join(' · ')}
                         </small>
                       </a>
-                      {!reviews && <StatusPill status={c.status} />}
+                      <StatusPill status={c.status} />
                       <span className="sl-actions">
-                        <a className="outline small" href={link(base, c.id)}>
-                          {reviews ? (
-                            <>
-                              <Eye size={15} /> Проверить
-                            </>
-                          ) : (
-                            <>
-                              <Pencil size={15} /> Редактировать
-                            </>
-                          )}
+                        <a className="outline small" href={link('studio', c.id)}>
+                          <Pencil size={15} /> Редактировать
                         </a>
-                        {!reviews && canDelete(session, c) && (
+                        {canDelete(session, c) && (
                           <DeleteButton
                             label={`Удалить курс «${c.name}»`}
                             what={`курс «${c.name}» со всеми модулями, уроками и прогрессом учеников`}
@@ -316,11 +301,9 @@ export function StudioList({ reviews = false, all = false }) {
                 <Empty>
                   {q
                     ? 'Курсов с таким названием нет.'
-                    : reviews
-                      ? 'Курсов на проверке пока нет.'
-                      : all
-                        ? 'На платформе пока нет курсов.'
-                        : 'Здесь появятся твои курсы. Начни с кнопки «Создать курс».'}
+                    : all
+                      ? 'На платформе пока нет курсов.'
+                      : 'Здесь появятся твои курсы. Начни с кнопки «Создать курс».'}
                 </Empty>
               )}
             </>
@@ -416,11 +399,16 @@ export function NewCourse() {
   );
 }
 
-export function Editor({ path, reviews = false }) {
+export function Editor({ path }) {
   const [, id, section, lessonId, step] = path;
-  const data = useData(
-    reviews ? '/course/reviews/' + id : '/course/' + id + '/editor',
-  );
+  const data = useData('/course/' + id + '/editor');
+  const pending = data.data?.status === 'PENDING_REVIEW';
+  // Нейросеть проверяет курс в фоне — перезапрашиваем курс, пока не придёт итог
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setInterval(data.reload, 5000);
+    return () => clearInterval(timer);
+  }, [pending]);
   return (
     <State resource={data}>
       {(course) => (
@@ -429,7 +417,6 @@ export function Editor({ path, reviews = false }) {
           section={section}
           lessonId={lessonId}
           step={step}
-          reviews={reviews}
           refresh={data.reload}
         />
       )}
@@ -437,12 +424,11 @@ export function Editor({ path, reviews = false }) {
   );
 }
 
-function EditorShell({ course, section, lessonId, step, reviews, refresh }) {
+function EditorShell({ course, section, lessonId, step, refresh }) {
   const session = useSession();
   const id = course.id;
-  const base = reviews ? 'reviews' : 'studio';
-  const editable =
-    !reviews && ['DRAFT', 'CHANGES_REQUESTED'].includes(course.status);
+  const base = 'studio';
+  const editable = ['DRAFT', 'CHANGES_REQUESTED'].includes(course.status);
   const modules = useMemo(
     () =>
       sorted(course.modules).map((m, i) => ({
@@ -456,19 +442,21 @@ function EditorShell({ course, section, lessonId, step, reviews, refresh }) {
     [course],
   );
   const issues = course.readinessIssues ?? [];
-  const nav = reviews
-    ? [
-        ['preview', 'Предпросмотр', Eye],
-        ['decision', 'Решение', CheckCircle2],
-      ]
-    : editable
+  const aiCritical = editable
+    ? (course.aiReport?.issues ?? []).filter((i) => i.severity === 'critical').length
+    : 0;
+  const nav = editable
       ? [
           ['about', 'Описание', Info],
           ['program', 'Программа', ListTree],
+          ['achievements', 'Ачивки', Trophy],
+          ['students', 'Ученики', Users],
           ['publish', 'Публикация', Send],
         ]
       : [
           ['preview', 'Предпросмотр', Eye],
+          ['achievements', 'Ачивки', Trophy],
+          ['students', 'Ученики', Users],
           ['publish', 'Статус', Send],
         ];
   const current =
@@ -488,12 +476,24 @@ function EditorShell({ course, section, lessonId, step, reviews, refresh }) {
 
   return (
     <>
-      <a className="back" href={link(reviews ? 'reviews' : 'studio')}>
-        <ArrowLeft size={15} /> {reviews ? 'Очередь проверки' : 'Мои курсы'}
+      <a className="back" href={link('studio')}>
+        <ArrowLeft size={15} /> Мои курсы
       </a>
-      {course.reviewComment && course.status === 'CHANGES_REQUESTED' && (
+      {course.publishedAt && course.status !== 'PUBLISHED' && (
+        <div className="notice revision-note">
+          Курс на доработке. Ученики, которые уже начали его, продолжают проходить и сразу видят
+          изменения. Новые ученики увидят курс после повторной проверки.
+        </div>
+      )}
+      {course.reviewComment && editable && (
         <div className="notice">
-          <strong>Замечание модератора:</strong> {course.reviewComment}
+          <strong>Итог проверки:</strong> {course.reviewComment}
+          {current !== 'publish' && course.aiReport && (
+            <>
+              {' '}
+              <a href={link(base, id, 'publish')}>Открыть отчёт</a>
+            </>
+          )}
         </div>
       )}
       <div className="studio">
@@ -515,9 +515,9 @@ function EditorShell({ course, section, lessonId, step, reviews, refresh }) {
               >
                 <Icon size={17} />
                 {title}
-                {key === 'publish' && editable && issues.length > 0 && (
+                {key === 'publish' && editable && issues.length + aiCritical > 0 && (
                   <span className="side-count" title="Что исправить">
-                    {issues.length}
+                    {issues.length + aiCritical}
                   </span>
                 )}
               </a>
@@ -616,12 +616,17 @@ function EditorShell({ course, section, lessonId, step, reviews, refresh }) {
               editable={editable}
               issues={issues}
               counts={counts}
+              modules={modules}
               refresh={refresh}
               admin={session.isAdmin}
+              owner={session.isAdmin || course.authorId === session.user?.id}
             />
           )}
           {current === 'preview' && <Preview course={course} modules={modules} />}
-          {current === 'decision' && <Decision course={course} issues={issues} />}
+          {current === 'achievements' && (
+            <StudioAchievements courseId={id} editable={editable} />
+          )}
+          {current === 'students' && <StudioStats courseId={id} />}
         </section>
       </div>
     </>
@@ -633,131 +638,42 @@ function Program({ courseId, modules, base, refresh }) {
     await fn();
     refresh();
   };
+  const listRef = useRef(null);
+  const sort = useDragSort(listRef, (from, to) =>
+    run(() =>
+      moveItem(modules, from, to, (x, position) =>
+        Api.updateModule(courseId, x.id, { position }),
+      ),
+    ),
+  );
   return (
     <section className="studio-card">
       <header className="studio-head">
         <h2>Программа</h2>
       </header>
-      {modules.map((m, mi) => (
-        <section key={m.id} className="prog-module">
-          <header>
-            <Suit tech={m.tech} size="sm" />
-            <InlineName
-              label="Название модуля"
-              value={m.name}
-              min={3}
-              onSave={(name) =>
-                run(() => Api.updateModule(courseId, m.id, { name }))
-              }
-            />
-            <span className="prog-tools">
-              <IconButton
-                label="Поднять модуль"
-                icon={ArrowUp}
-                disabled={mi === 0}
-                onClick={() =>
-                  run(() =>
-                    swap(modules, mi, mi - 1, (x, position) =>
-                      Api.updateModule(courseId, x.id, { position }),
-                    ),
-                  )
-                }
-              />
-              <IconButton
-                label="Опустить модуль"
-                icon={ArrowDown}
-                disabled={mi === modules.length - 1}
-                onClick={() =>
-                  run(() =>
-                    swap(modules, mi, mi + 1, (x, position) =>
-                      Api.updateModule(courseId, x.id, { position }),
-                    ),
-                  )
-                }
-              />
-              <DeleteButton
-                label="Удалить модуль"
-                what={`модуль «${m.name}» со всеми уроками`}
-                onDelete={() => run(() => Api.deleteModule(courseId, m.id))}
-              >
-                <Trash2 size={16} />
-              </DeleteButton>
-            </span>
-          </header>
-          <ol className="prog-lessons">
-            {m.lessons.map((l, li) => (
-              <li key={l.id}>
-                <span className="prog-rank">{rankOf(li + 1)}</span>
-                <InlineName
-                  label="Название урока"
-                  value={l.name}
-                  onSave={(name) =>
-                    run(() => Api.updateLesson(courseId, m.id, l.id, { name }))
-                  }
-                />
-                <small className="prog-steps">
-                  {plural(l.lessonBlocks.length, 'шаг', 'шага', 'шагов')}
-                </small>
-                <a
-                  className="outline small"
-                  href={link(base, courseId, 'lesson', l.id)}
-                >
-                  Шаги <ArrowRight size={14} />
-                </a>
-                <span className="prog-tools">
-                  <IconButton
-                    label="Поднять урок"
-                    icon={ArrowUp}
-                    disabled={li === 0}
-                    onClick={() =>
-                      run(() =>
-                        swap(m.lessons, li, li - 1, (x, position) =>
-                          Api.updateLesson(courseId, m.id, x.id, { position }),
-                        ),
-                      )
-                    }
-                  />
-                  <IconButton
-                    label="Опустить урок"
-                    icon={ArrowDown}
-                    disabled={li === m.lessons.length - 1}
-                    onClick={() =>
-                      run(() =>
-                        swap(m.lessons, li, li + 1, (x, position) =>
-                          Api.updateLesson(courseId, m.id, x.id, { position }),
-                        ),
-                      )
-                    }
-                  />
-                  <DeleteButton
-                    label="Удалить урок"
-                    what={`урок «${l.name}»`}
-                    onDelete={() =>
-                      run(() => Api.deleteLesson(courseId, m.id, l.id))
-                    }
-                  >
-                    <Trash2 size={16} />
-                  </DeleteButton>
-                </span>
-              </li>
-            ))}
-          </ol>
-          <AddInline
-            placeholder="Название нового урока"
-            label="Урок"
-            min={2}
-            onAdd={(name) =>
-              run(() =>
-                Api.createLesson(courseId, m.id, {
-                  name,
-                  description: '',
-                  position: nextPos(m.lessons),
-                }),
-              )
+      {modules.length > 1 && (
+        <p className="muted prog-hint">
+          <GripVertical size={14} aria-hidden="true" />
+          Порядок модулей и уроков меняется перетаскиванием за эту ручку.
+        </p>
+      )}
+      <div ref={listRef}>
+        {modules.map((m, mi) => (
+          <ProgramModule
+            key={m.id}
+            courseId={courseId}
+            module={m}
+            base={base}
+            run={run}
+            rowProps={sort.item(mi, 'prog-module')}
+            handle={
+              modules.length > 1
+                ? sort.handle(mi, modules.length, `Модуль «${m.name}»`)
+                : null
             }
           />
-        </section>
-      ))}
+        ))}
+      </div>
       {!modules.length && (
         <Empty>
           Программа пустая. Добавь первый модуль — например, «Основы HTML».
@@ -775,6 +691,88 @@ function Program({ courseId, modules, base, refresh }) {
           }
         />
       </div>
+    </section>
+  );
+}
+
+function ProgramModule({ courseId, module: m, base, run, rowProps, handle }) {
+  const listRef = useRef(null);
+  const sort = useDragSort(listRef, (from, to) =>
+    run(() =>
+      moveItem(m.lessons, from, to, (x, position) =>
+        Api.updateLesson(courseId, m.id, x.id, { position }),
+      ),
+    ),
+  );
+  return (
+    <section {...rowProps}>
+      <header>
+        {handle && <DragHandle {...handle} />}
+        <Suit tech={m.tech} size="sm" />
+        <InlineName
+          label="Название модуля"
+          value={m.name}
+          min={3}
+          onSave={(name) => run(() => Api.updateModule(courseId, m.id, { name }))}
+        />
+        <span className="prog-tools">
+          <DeleteButton
+            label="Удалить модуль"
+            what={`модуль «${m.name}» со всеми уроками`}
+            onDelete={() => run(() => Api.deleteModule(courseId, m.id))}
+          >
+            <Trash2 size={16} />
+          </DeleteButton>
+        </span>
+      </header>
+      <ol className="prog-lessons" ref={listRef}>
+        {m.lessons.map((l, li) => (
+          <li key={l.id} {...sort.item(li)}>
+            {m.lessons.length > 1 && (
+              <DragHandle
+                {...sort.handle(li, m.lessons.length, `Урок «${l.name}»`)}
+              />
+            )}
+            <span className="prog-rank">{rankOf(li + 1)}</span>
+            <InlineName
+              label="Название урока"
+              value={l.name}
+              onSave={(name) =>
+                run(() => Api.updateLesson(courseId, m.id, l.id, { name }))
+              }
+            />
+            <small className="prog-steps">
+              {plural(l.lessonBlocks.length, 'шаг', 'шага', 'шагов')}
+            </small>
+            <a className="outline small" href={link(base, courseId, 'lesson', l.id)}>
+              Шаги <ArrowRight size={14} />
+            </a>
+            <span className="prog-tools">
+              <DeleteButton
+                label="Удалить урок"
+                what={`урок «${l.name}»`}
+                onDelete={() => run(() => Api.deleteLesson(courseId, m.id, l.id))}
+              >
+                <Trash2 size={16} />
+              </DeleteButton>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <AddInline
+        placeholder="Название нового урока"
+        label="Урок"
+        min={2}
+        onAdd={(name) =>
+          run(() =>
+            Api.createLesson(courseId, m.id, {
+              name,
+              description: '',
+              position: nextPos(m.lessons),
+            }),
+          )
+        }
+      />
     </section>
   );
 }
@@ -810,7 +808,7 @@ function LessonStudio({ courseId, base, lessons, lessonId, step, refresh }) {
       : undefined;
 
   async function moveStep(from, to) {
-    await swap(blocks, from, to, (x, position) =>
+    await moveItem(blocks, from, to, (x, position) =>
       Api.updateBlock(ids.c, ids.m, ids.l, x.id, { position }),
     );
     refresh();
@@ -1414,7 +1412,7 @@ function TaskStep({ exercise, title, onSave, loadTags }) {
           ))}
           <button
             type="button"
-            disabled={form.options.length >= 32}
+            disabled={form.options.length >= LIMITS.items}
             onClick={() => set({ options: [...form.options, { text: '', isValid: false }] })}
           >
             <Plus size={15} /> Вариант
@@ -1435,7 +1433,7 @@ function TaskStep({ exercise, title, onSave, loadTags }) {
       />
       <div className="task-extra">
         <label>
-          Подсказка
+          Подсказка — откроется после 3-й ошибки
           <input value={form.hint} maxLength={1000} onChange={(e) => set({ hint: e.target.value })} placeholder="Необязательно" />
         </label>
         <label>
@@ -1469,7 +1467,76 @@ function Issues({ issues }) {
   );
 }
 
-function Publish({ course, editable, issues, counts, refresh, admin }) {
+// По entityId из отчёта нейросети находим, что это за элемент курса и в каком он уроке
+function entityIndex(course, modules) {
+  const index = { [course.id]: { label: 'Курс целиком' } };
+  for (const m of modules) {
+    index[m.id] = { label: 'Модуль «' + m.name + '»' };
+    m.lessons.forEach((l, li) => {
+      const lesson = 'урок «' + l.name + '»';
+      index[l.id] = { label: 'Урок «' + l.name + '»', lessonId: l.id };
+      l.lessonBlocks.forEach((b, bi) => {
+        const at = { lessonId: l.id, step: bi + 1 };
+        index[b.id] = { ...at, label: 'Шаг ' + (bi + 1) + ', ' + lesson };
+        if (b.exercise) {
+          index[b.exercise.id] = { ...at, label: 'Задание «' + b.exercise.title + '», ' + lesson };
+          for (const o of b.exercise.exerciseOptions ?? [])
+            index[o.id] = { ...at, label: 'Вариант «' + o.option + '», ' + lesson };
+        }
+      });
+    });
+  }
+  return index;
+}
+
+function AiReport({ course, modules }) {
+  const report = course.aiReport;
+  const index = useMemo(() => entityIndex(course, modules), [course, modules]);
+  const ordered = [...report.issues].sort(
+    (a, b) => (a.severity === 'critical' ? 0 : 1) - (b.severity === 'critical' ? 0 : 1),
+  );
+  return (
+    <div className="ai-report">
+      <h3>
+        <Sparkles size={17} /> Отчёт нейросети
+      </h3>
+      <p className="ai-meta">
+        <span className={'ai-score' + (report.isValid ? ' ok' : ' bad')}>{report.score} / 100</span>
+        {course.aiReviewedAt && 'проверено ' + new Date(course.aiReviewedAt).toLocaleString('ru')}
+      </p>
+      {ordered.length ? (
+        <ul className="ai-issues">
+          {ordered.map((issue, i) => {
+            const where = index[issue.entityId];
+            return (
+              <li key={i} className={issue.severity}>
+                <span className="ai-badge">
+                  {issue.severity === 'critical' ? 'Критично' : 'Совет'}
+                </span>
+                <div>
+                  <strong>
+                    {where?.lessonId && ['DRAFT', 'CHANGES_REQUESTED'].includes(course.status) ? (
+                      <a href={link('studio', course.id, 'lesson', where.lessonId, where.step ? String(where.step) : undefined)}>
+                        {where.label}
+                      </a>
+                    ) : (
+                      where?.label ?? 'Элемент курса'
+                    )}
+                  </strong>
+                  <p>{issue.reason}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="muted">Замечаний нет.</p>
+      )}
+    </div>
+  );
+}
+
+function Publish({ course, editable, issues, counts, modules, refresh, admin, owner }) {
   const summary = `В колоде ${plural(counts.modules, 'масть', 'масти', 'мастей')}, ${plural(counts.lessons, 'карта', 'карты', 'карт')} и ${plural(counts.steps, 'шаг', 'шага', 'шагов')}.`;
   return (
     <section className="studio-card">
@@ -1478,20 +1545,51 @@ function Publish({ course, editable, issues, counts, refresh, admin }) {
         <p>{summary}</p>
       </header>
       {course.status === 'PENDING_REVIEW' && (
-        <p className="status-note">Курс у модератора. Пока идёт проверка, редактирование закрыто.</p>
+        <div className="ai-pending" role="status">
+          <Loader2 size={18} className="spin" />
+          <div>
+            <strong>Нейросеть проверяет курс</strong>
+            <p>
+              Обычно это занимает несколько минут, страница обновится сама. Пока идёт проверка,
+              редактирование закрыто.
+            </p>
+          </div>
+        </div>
       )}
       {course.status === 'PUBLISHED' && (
         <p className="status-note ok">
           <CheckCircle2 size={16} /> Курс опубликован и стоит на полке.
         </p>
       )}
+      {course.aiReport && <AiReport course={course} modules={modules} />}
+      {owner && course.status === 'PUBLISHED' && (
+        <>
+          <h3>Забрать на доработку</h3>
+          <p>
+            Курс вернётся в черновик и уйдёт с полки для новых учеников. Те, кто
+            уже начал, продолжат проходить его и сразу увидят правки. После
+            правок курс снова нужно отправить на проверку. Прогресс учеников
+            сохранится, кроме шагов, которые ты удалишь или перепишешь.
+          </p>
+          <Form
+            label={
+              <>
+                <Undo2 size={15} /> Забрать на доработку
+              </>
+            }
+            onSave={async () => {
+              await Api.reviseCourse(course.id);
+              refresh();
+            }}
+          />
+        </>
+      )}
       {admin && course.status === 'PUBLISHED' && (
         <>
-          <h3>Править опубликованный курс</h3>
+          <h3>Снять с публикации</h3>
           <p>
-            Курс уйдёт с полки и вернётся в черновик. После правок его снова
-            нужно отправить на проверку. Прогресс учеников сохранится, кроме
-            шагов, текст которых ты изменишь.
+            Для нарушений: курс скроется у всех, включая учеников, которые его
+            уже проходят. Автор сможет поправить курс и отправить на проверку.
           </p>
           <Form
             label="Снять с публикации"
@@ -1528,9 +1626,17 @@ function Publish({ course, editable, issues, counts, refresh, admin }) {
             <p className="status-note ok">
               <CheckCircle2 size={16} /> Всё заполнено — можно отправлять на проверку.
             </p>
-            <p>После отправки редактирование закроется до решения модератора.</p>
+            <p>
+              Курс проверит нейросеть: содержание уроков, правильность ответов в заданиях и
+              логику программы. Если критических замечаний не будет, курс сразу появится на
+              полке. Советы публикацию не блокируют.
+            </p>
             <Form
-              label="Отправить на проверку"
+              label={
+                <>
+                  <Sparkles size={15} /> Отправить на проверку
+                </>
+              }
               onSave={async () => {
                 await mutate('/course/' + course.id + '/submit-for-review', 'POST');
                 refresh();
@@ -1591,56 +1697,6 @@ function Preview({ course, modules }) {
           ))}
         </section>
       ))}
-    </section>
-  );
-}
-
-function Decision({ course, issues }) {
-  const [comment, setComment] = useState('');
-  return (
-    <section className="studio-card">
-      <header className="studio-head">
-        <h2>Решение по курсу</h2>
-        <p>Посмотри материалы в предпросмотре, затем опубликуй курс или верни автору с замечанием.</p>
-      </header>
-      {issues.length ? (
-        <>
-          <h3>Курс не готов к публикации</h3>
-          <Issues issues={issues} />
-        </>
-      ) : (
-        <Form
-          label="Одобрить и поставить на полку"
-          onSave={async () => {
-            await mutate('/course/reviews/' + course.id + '/approve', 'POST');
-            go('reviews');
-          }}
-        />
-      )}
-      <h3>Вернуть на доработку</h3>
-      <Form
-        label="Отправить замечание"
-        onSave={async () => {
-          if (!comment.trim()) throw Error('Напиши, что нужно исправить.');
-          await mutate('/course/reviews/' + course.id + '/request-changes', 'POST', {
-            reviewComment: comment.trim(),
-          });
-          go('reviews');
-        }}
-      >
-        <label>
-          Что исправить
-          <textarea
-            name="reviewComment"
-            rows={4}
-            maxLength={2000}
-            required
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-          />
-          <Count value={comment} max={2000} />
-        </label>
-      </Form>
     </section>
   );
 }

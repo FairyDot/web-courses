@@ -2,22 +2,27 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight,
+  Brain,
   Library,
   GraduationCap,
   LogOut,
   Menu,
   PenLine,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { SessionProvider, useSession } from './lib/session.jsx';
 import { Catalog, Progress, Study } from './deck/Study.jsx';
 import { Editor, NewCourse, StudioList } from './deck/Studio.jsx';
 import { Empty, Form, go, link, usePath } from './deck/common.jsx';
+import { Profile } from './deck/Profile.jsx';
+import { Review } from './deck/Review.jsx';
+import { AchievementToasts } from './deck/achievements.jsx';
+import { ThemeToggle } from './deck/ThemeToggle.jsx';
 import './deck/app.css';
 import './deck/deck.css';
 import './deck/shelf.css';
 import './deck/studio.css';
+import './deck/profile.css';
 
 const BRAND = 'Codeck';
 
@@ -127,13 +132,13 @@ function App() {
     [error, setError] = useState('');
   const nav = [
     ['catalog', 'Полка курсов', Library],
-    ...(s.user ? [['progress', 'Моё обучение', GraduationCap]] : []),
-    ...(s.isAuthor ? [['studio', 'Студия', PenLine]] : []),
-    ...(s.isAdmin
+    ...(s.user
       ? [
-          ['reviews', 'Проверка', ShieldCheck],
+          ['progress', 'Моё обучение', GraduationCap],
+          ['review', 'Повторение', Brain, s.reviewDue],
         ]
       : []),
+    ...(s.isAuthor ? [['studio', 'Студия', PenLine]] : []),
   ];
   useEffect(() => {
     document.title =
@@ -141,8 +146,9 @@ function App() {
         catalog: 'Полка курсов',
         learn: 'Уроки',
         progress: 'Моё обучение',
+        profile: 'Личный кабинет',
+        review: 'Повторение',
         studio: 'Студия автора',
-        reviews: 'Проверка курсов',
         login: 'Вход',
       }[page] ?? 'Страница') + ' · ' + BRAND;
     setMenu(false);
@@ -154,6 +160,8 @@ function App() {
     if (!s.user) return <Auth returnPath />;
     if (page === 'learn' && path[1]) return <Study path={path} />;
     if (page === 'progress') return <Progress />;
+    if (page === 'profile') return <Profile />;
+    if (page === 'review') return <Review />;
     if (page === 'studio' && s.isAuthor)
       return !path[1] ? (
         <StudioList />
@@ -164,8 +172,6 @@ function App() {
       ) : (
         <Editor path={path} />
       );
-    if (page === 'reviews' && s.isAdmin)
-      return path[1] ? <Editor path={path} reviews /> : <StudioList reviews />;
     return (
       <Empty>
         Страница недоступна. <a href={link('catalog')}>К полке курсов</a>
@@ -188,7 +194,7 @@ function App() {
         <div className="top">
           <Logo />
           <nav className={menu ? 'open' : ''} aria-label="Основное меню">
-            {nav.map(([key, label, Icon]) => (
+            {nav.map(([key, label, Icon, badge]) => (
               <a
                 aria-current={
                   page === key || (page === 'learn' && key === 'catalog')
@@ -201,14 +207,27 @@ function App() {
               >
                 <Icon size={16} />
                 {label}
+                {badge > 0 && (
+                  <span className="nav-badge" aria-label={`к повторению: ${badge}`}>
+                    {badge}
+                  </span>
+                )}
               </a>
             ))}
           </nav>
           <div className="profile">
+            <ThemeToggle />
             {s.user ? (
               <>
-                <span className="avatar">{(s.user.name ?? 'А')[0]}</span>
-                <span className="username">{s.user.name}</span>
+                <a
+                  className="me-link"
+                  href={link('profile')}
+                  aria-current={page === 'profile' ? 'page' : undefined}
+                  title="Личный кабинет"
+                >
+                  <span className="avatar">{(s.user.name ?? 'А')[0]}</span>
+                  <span className="username">{s.user.name}</span>
+                </a>
                 <button
                   aria-label="Выйти"
                   onClick={async () => {
@@ -257,6 +276,7 @@ function App() {
           {content()}
         </div>
       </main>
+      <AchievementToasts />
       <footer>
         <span>{BRAND}</span>
       </footer>

@@ -12,6 +12,18 @@ import { Api } from '../api/endpoints.js';
 import { useSession } from '../lib/session.jsx';
 import { Empty, Form, PageHead, State, link, useData } from './common.jsx';
 import { moduleTech, techOf } from './tech.js';
+import { announceAchievements } from './achievements.jsx';
+
+const HINT_AFTER = 3;
+
+export function RevisionNote() {
+  return (
+    <div className="notice revision-note" role="note">
+      Автор сейчас дорабатывает этот курс. Ты можешь продолжать, но материалы
+      могут поменяться.
+    </div>
+  );
+}
 
 export const rankOf = (n) =>
   ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' })[n] ?? String(n);
@@ -299,7 +311,12 @@ export function CourseDeck({ courseId }) {
   const course = useData('/course/' + courseId);
   return (
     <State resource={course}>
-      {(data) => <DeckTable data={data} courseId={courseId} />}
+      {(data) => (
+        <>
+          {data.inRevision && <RevisionNote />}
+          <DeckTable data={data} courseId={courseId} />
+        </>
+      )}
     </State>
   );
 }
@@ -403,7 +420,12 @@ function DeckTable({ data, courseId }) {
       </a>
       <PageHead title={data.name} section="Колода курса" />
       <div className="deck-intro">
-        {data.description && <p>{data.description}</p>}
+        <div>
+          {data.description && <p>{data.description}</p>}
+          {data.authorName && (
+            <p className="deck-author">Автор курса: {data.authorName}</p>
+          )}
+        </div>
         {cards.length > 0 && <DeckProgress cards={cards} />}
       </div>
 
@@ -541,7 +563,9 @@ function DeckTable({ data, courseId }) {
 
 function Exercise({ block, onPass, onFail }) {
   const ex = block.exercise,
-    [selected, setSelected] = useState([]);
+    [selected, setSelected] = useState([]),
+    [hint, setHint] = useState(ex?.hint ?? null),
+    [fails, setFails] = useState(ex?.failedAttempts ?? 0);
   if (!ex) return <p>Задание ещё не заполнено.</p>;
   const multi = ex.type === 'MULTIPLE_CHOICE';
   const options = [...(ex.exerciseOptions ?? [])].sort(byPosition);
@@ -551,11 +575,19 @@ function Exercise({ block, onPass, onFail }) {
       <div className="prose">
         <Markdown>{ex.description}</Markdown>
       </div>
-      {ex.hint && (
-        <details>
+      {hint ? (
+        <details className="hint-box" open={fails === HINT_AFTER || undefined}>
           <summary>Подсказка</summary>
-          <p>{ex.hint}</p>
+          <p>{hint}</p>
         </details>
+      ) : (
+        ex.hasHint &&
+        !block.isCompleted && (
+          <p className="hint-lock">
+            Подсказка откроется после {HINT_AFTER}-й ошибки
+            {fails > 0 && ` · осталось ${HINT_AFTER - fails}`}
+          </p>
+        )
       )}
       {block.isCompleted ? (
         <p className="success">
@@ -574,13 +606,20 @@ function Exercise({ block, onPass, onFail }) {
                   ? { option_ids: selected }
                   : { option_id: selected[0] };
             const res = await Api.submitAttempt(ex.id, answer);
-            if (res.status === 'PASSED') await onPass(block.id);
-            else {
+            if (res.status === 'PASSED') {
+              announceAchievements(res.newAchievements);
+              await onPass(block.id);
+            } else {
               onFail();
+              setFails(res.failedAttempts ?? fails + 1);
+              const opened = res.hint && !hint;
+              if (res.hint) setHint(res.hint);
               throw Error(
-                multi
-                  ? 'Не совсем. Проверь, все ли верные варианты отмечены.'
-                  : 'Не совсем. Посмотри подсказку и попробуй ещё раз.',
+                opened
+                  ? 'Не совсем. Открылась подсказка — загляни в неё.'
+                  : multi
+                    ? 'Не совсем. Проверь, все ли верные варианты отмечены.'
+                    : 'Не совсем. Попробуй ещё раз.',
               );
             }
           }}
@@ -670,6 +709,7 @@ function LessonTable({ data, c, m, l, focus }) {
           </div>
         </div>
       )}
+      {data.inRevision && <RevisionNote />}
       <nav className="strip" ref={stripRef} aria-label="Карты курса">
         {cards.map((x) => (
           <MiniCard
@@ -695,6 +735,7 @@ function LessonTable({ data, c, m, l, focus }) {
             techs={[...new Set(cards.map((x) => x.tech))]}
             onChange={async () => {
               lesson.reload();
+              session.reloadReview();
               await session.reloadProgress();
             }}
           />
@@ -826,7 +867,8 @@ function BlockDeck({ result, c, m, l, focus, card, next, techs, onChange }) {
                   <Form
                     label="Прочитано, дальше"
                     onSave={async () => {
-                      await Api.completeTextBlock(c, m, l, b.id);
+                      const res = await Api.completeTextBlock(c, m, l, b.id);
+                      announceAchievements(res?.newAchievements);
                       markFresh(b.id);
                       onChange();
                       setTimeout(() => go(index + 1), reducedMotion() ? 0 : 550);

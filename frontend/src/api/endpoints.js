@@ -45,6 +45,20 @@ export const Api = {
   catalog: () => api('/catalog'),
   me: () => api('/auth/me'),
   progress: () => api('/user/me/progress'),
+  profile: () => api('/user/me/profile'),
+  updateMe: (body) => api('/user/me', { method: 'PATCH', body }),
+  becomeAuthor: () => api('/user/me/become-author', { method: 'POST' }),
+
+  reviewDue: (limit = 10) => api('/review/due?limit=' + limit),
+  reviewStats: () => api('/review/stats'),
+  reviewExercise: (id, tagId, exerciseAnswer) => api(`/review/exercise/${id}`, { method: 'POST', body: { tagId, exerciseAnswer } }),
+  reviewCard: (id, body) => api(`/review/card/${id}`, { method: 'POST', body }),
+
+  reviseCourse: (id) => api(`/course/${id}/revise`, { method: 'POST' }),
+  achievements: (c) => api(`/course/${c}/achievements`),
+  createAchievement: (c, body) => api(`/course/${c}/achievements`, { method: 'POST', body }),
+  updateAchievement: (c, a, body) => api(`/course/${c}/achievements/${a}`, { method: 'PATCH', body }),
+  deleteAchievement: (c, a) => api(`/course/${c}/achievements/${a}`, { method: 'DELETE' }),
 
   course: (id, editor = false) => api(base.course(id) + (editor ? '/editor' : '')),
   createCourse: (body) => api('/course', { method: 'POST', body }),

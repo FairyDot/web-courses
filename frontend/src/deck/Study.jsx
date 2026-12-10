@@ -57,6 +57,9 @@ export function DeckBox({ course, progress, index = 0, preview = false }) {
         {course.description && (
           <span className="box-desc">{course.description}</span>
         )}
+        {course.authorName && (
+          <span className="box-author">автор: {course.authorName}</span>
+        )}
         <span className="box-meta">
           {course.moduleCount != null && (
             <>

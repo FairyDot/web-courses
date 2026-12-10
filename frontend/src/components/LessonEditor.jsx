@@ -10,7 +10,7 @@ const TYPES = [
 export const isChoice = (type) => type === 'SINGLE_CHOICE' || type === 'MULTIPLE_CHOICE';
 export const emptyExercise = { title: '', description: '', type: 'SINGLE_CHOICE', hint: '', explanation: '', answers: '', options: [{ text: '', isValid: true }, { text: '', isValid: false }] };
 
-export const LIMITS = { title: 200, description: 4000, hint: 1000, explanation: 4000, option: 500, answer: 500, items: 32 };
+export const LIMITS = { title: 200, description: 4000, hint: 1000, explanation: 4000, option: 500, answer: 500, items: 10 };
 
 const answerList = (text) => [...new Set(text.split('\n').map((a) => a.trim()).filter(Boolean))];
 
@@ -102,7 +102,7 @@ function ExerciseForm({ initial, position, onSubmit, onCancel, submitLabel }) {
                 disabled={form.options.length <= 2} aria-label={`Удалить вариант ${i + 1}`}>×</button>
             </div>
           ))}
-          <button type="button" disabled={form.options.length >= 32} className="btn btn-ghost" onClick={() => set({ options: [...form.options, { text: '', isValid: false }] })}>Добавить вариант</button>
+          <button type="button" disabled={form.options.length >= LIMITS.items} className="btn btn-ghost" onClick={() => set({ options: [...form.options, { text: '', isValid: false }] })}>Добавить вариант</button>
         </fieldset>
       ) : (
         <label className="block-field">Допустимые ответы — каждый с новой строки
