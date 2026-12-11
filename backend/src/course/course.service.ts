@@ -242,12 +242,19 @@ export class CourseService implements OnModuleInit {
 
   // Если сервер перезапустился посреди проверки, курс застрянет в PENDING_REVIEW.
   // При старте запускаем для таких курсов проверку заново.
+  // Ошибку только логируем: без базы сервер всё равно не сможет работать,
+  // но падать из-за этой фоновой задачи при старте не должен.
   async onModuleInit() {
-    const pending = await this.prisma.course.findMany({
-      where: { status: 'PENDING_REVIEW' },
-      select: { id: true },
-    });
-    for (const course of pending) void this.runAiReview(course.id);
+    try {
+      const pending = await this.prisma.course.findMany({
+        where: { status: 'PENDING_REVIEW' },
+        select: { id: true },
+      });
+      for (const course of pending) void this.runAiReview(course.id);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Не удалось перезапустить проверки курсов: ${reason}`);
+    }
   }
 
   async revise(courseId: string, userId: string) {
