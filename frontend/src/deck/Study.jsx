@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useSession } from '../lib/session.jsx';
 import { Empty, PageHead, State, link, useData } from './common.jsx';
 import { CourseDeck, LessonView, Suit } from './Deck.jsx';
@@ -45,7 +45,7 @@ export function DeckBox({ course, progress, index = 0, preview = false }) {
       <span className="box" aria-hidden="true">
         <span className="box-card c1" />
         <span className="box-card c2">
-          <Suit tech={tech} size="xs" />
+          <b className="box-rank">A</b>
         </span>
       </span>
       <span className="box-front">
@@ -64,7 +64,7 @@ export function DeckBox({ course, progress, index = 0, preview = false }) {
           {course.moduleCount != null && (
             <>
               {course.moduleCount}{' '}
-              {plural(course.moduleCount, 'масть', 'масти', 'мастей')} ·{' '}
+              {plural(course.moduleCount, 'масть', 'масти', 'мастей')},{' '}
               {course.lessonCount}{' '}
               {plural(course.lessonCount, 'карта', 'карты', 'карт')}
             </>
@@ -99,7 +99,7 @@ export function Catalog() {
   );
   return (
     <>
-      <PageHead title="Полка курсов" section="Выбери колоду" />
+      <PageHead title="Полка курсов" />
       <State resource={catalog}>
         {(data) => {
           const withTech = data.map((c, i) => ({
@@ -176,7 +176,7 @@ export function Progress() {
   const info = new Map((catalog.data ?? []).map((c) => [c.id, c]));
   return (
     <>
-      <PageHead section="Личный кабинет" title="Моё обучение" />
+      <PageHead title="Моё обучение" />
       {started.length ? (
         <>
           <div className="shelf">
@@ -194,7 +194,7 @@ export function Progress() {
         <Empty>Здесь появятся колоды, которые ты начал проходить.</Empty>
       )}
       <a className="outline" href={link('catalog')}>
-        Выбрать колоду на полке <ArrowRight size={16} />
+        Выбрать колоду на полке
       </a>
     </>
   );

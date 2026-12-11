@@ -22,7 +22,7 @@
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
-  background: var(--accent);
+  background: var(--coral);
 }
 .studio-search {
   max-width: 380px;
@@ -70,10 +70,10 @@
   flex: 1;
 }
 .sl-name:hover strong {
-  color: var(--accent);
+  color: var(--link);
 }
 .sl-name strong {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 1.12rem;
 }
 
@@ -134,7 +134,7 @@
   min-width: 0;
 }
 .side-course strong {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 1.05rem;
   line-height: 1.2;
 }
@@ -165,7 +165,7 @@
   font-weight: 650;
 }
 .side-nav a[aria-current='page'] svg {
-  color: var(--accent);
+  color: var(--link);
 }
 .side-count {
   margin-left: auto;
@@ -209,7 +209,7 @@
   flex: none;
   width: 22px;
   text-align: center;
-  font-family: var(--serif);
+  font-family: var(--display);
   font-weight: 700;
   color: var(--ink);
 }
@@ -229,7 +229,7 @@
   color: var(--dim);
 }
 .side-tree a.tree-add {
-  color: var(--accent);
+  color: var(--link);
   font-weight: 600;
 }
 
@@ -262,7 +262,7 @@
   margin: 0;
   max-width: 66ch;
 }
-.studio-head .kicker {
+.studio-head .lesson-meta {
   margin: 0;
 }
 .hint,
@@ -339,7 +339,7 @@
   flex: 1;
 }
 .prog-module > header .inline-name input {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 1.15rem;
   font-weight: 650;
 }
@@ -402,7 +402,7 @@
   border: 1px solid var(--paper-line);
   background: var(--paper);
   color: var(--paper-ink);
-  font-family: var(--serif);
+  font-family: var(--display);
   font-weight: 700;
 }
 .prog-steps {
@@ -446,7 +446,7 @@
   }
 }
 .inline-name.big input {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: clamp(1.6rem, 3vw, 2.2rem);
   font-weight: 650;
   padding: 2px 6px;
@@ -549,7 +549,7 @@
 .step-add:hover,
 .step-add[aria-current] {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--link);
 }
 .step-bar {
   display: flex;
@@ -639,7 +639,7 @@
   bottom: 0;
   background: var(--panel);
   border-top: 1px solid var(--line);
-  box-shadow: 0 -12px 16px -14px #4a2a1233;
+  box-shadow: 0 -12px 16px -14px #1b263333;
 }
 .task-step label {
   margin-top: 0;
@@ -973,7 +973,7 @@ button.small {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);
-  box-shadow: 0 16px 30px -16px #4a2a1288;
+  box-shadow: 0 16px 30px -16px #1b263388;
 }
 .md-cheats div {
   display: grid;
@@ -1177,7 +1177,7 @@ button.small {
 }
 .drag-handle:hover,
 .drag-handle:focus-visible {
-  color: var(--accent);
+  color: var(--link);
   background: var(--accent-soft);
 }
 .drag-handle:active {

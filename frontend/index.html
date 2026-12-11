@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f4ece0" />
+    <meta name="theme-color" content="#f8f0e5" />
     <script>
       // Тема до первой отрисовки: сохранённая или системная (см. ThemeToggle.jsx)
       (function () {
@@ -15,7 +15,7 @@
           theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
         if (theme === 'dark')
-          document.querySelector('meta[name="theme-color"]').content = '#1c1612';
+          document.querySelector('meta[name="theme-color"]').content = '#141c26';
       })();
     </script>
     <meta

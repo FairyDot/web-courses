@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowUpRight,
   Brain,
   Library,
   GraduationCap,
@@ -214,6 +213,11 @@ function App() {
                 )}
               </a>
             ))}
+            {/* На узком экране переключатель темы живёт в меню, а не в шапке */}
+            <div className="menu-theme">
+              <span aria-hidden="true">Тёмная тема</span>
+              <ThemeToggle />
+            </div>
           </nav>
           <div className="profile">
             <ThemeToggle />
@@ -244,7 +248,7 @@ function App() {
               </>
             ) : (
               <a className="outline" href={link('login')}>
-                Войти <ArrowUpRight size={14} />
+                Войти
               </a>
             )}
             <button

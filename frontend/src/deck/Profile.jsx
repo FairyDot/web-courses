@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, Brain, CalendarDays, Check, PenLine, Pencil, X } from 'lucide-react';
+import { Brain, CalendarDays, Check, Pencil, X } from 'lucide-react';
 import { Api } from '../api/endpoints.js';
 import { useSession } from '../lib/session.jsx';
 import { Empty, PageHead, State, link, useData } from './common.jsx';
@@ -68,49 +68,21 @@ function NameEditor({ name, onSaved }) {
   );
 }
 
-const AUTHOR_PERKS = [
-  'Редактор уроков, теории и заданий',
-  'Проверка курса нейросетью за несколько минут',
-  'Статистика по ученикам и сложным заданиям',
-];
-
+// Предложение стать автором: одна строка под именем, без отдельной карточки
 function BecomeAuthor({ onBecame }) {
   const session = useSession();
   const [state, setState] = useState({ busy: false, error: '', done: false });
   if (state.done)
     return (
-      <section className="author-cta done">
-        <span className="author-cta-icon">
-          <Check size={22} />
-        </span>
-        <div className="author-cta-text">
-          <strong>Студия открыта</strong>
-          <p>Собери свою колоду: после проверки нейросетью она появится на полке.</p>
-        </div>
-        <a className="primary author-cta-btn" href={link('studio', 'new')}>
-          Создать курс <ArrowRight size={15} />
-        </a>
-      </section>
+      <p className="author-offer" role="status">
+        Студия открыта. <a href={link('studio', 'new')}>Создать первый курс</a>
+      </p>
     );
   return (
-    <section className="author-cta">
-      <span className="author-cta-icon">
-        <PenLine size={22} />
-      </span>
-      <div className="author-cta-text">
-        <strong>Хочешь делать свои колоды?</strong>
-        <p>Стань автором — откроется студия, где можно собирать курсы для других учеников.</p>
-        <ul className="author-cta-perks">
-          {AUTHOR_PERKS.map((perk) => (
-            <li key={perk}>
-              <Check size={14} /> {perk}
-            </li>
-          ))}
-        </ul>
-        {state.error && <small className="error" role="alert">{state.error}</small>}
-      </div>
+    <p className="author-offer">
+      Свои колоды можно собирать в студии автора.{' '}
       <button
-        className="primary author-cta-btn"
+        className="text-btn"
         disabled={state.busy}
         onClick={async () => {
           setState({ busy: true, error: '', done: false });
@@ -124,13 +96,43 @@ function BecomeAuthor({ onBecame }) {
           }
         }}
       >
-        {state.busy ? 'Открываем…' : (
-          <>
-            Стать автором <ArrowRight size={15} />
-          </>
-        )}
+        {state.busy ? 'Открываем студию…' : 'Стать автором'}
       </button>
-    </section>
+      {state.error && <small className="error" role="alert">{state.error}</small>}
+    </p>
+  );
+}
+
+// Итоги обучения обычным текстом: подпись и значение в строку, без плиток с крупными цифрами
+function Summary({ stats, streak, earned, total }) {
+  if (!stats.blocksDone && !streak.best)
+    return <p className="muted">Итоги появятся после первого пройденного шага.</p>;
+  return (
+    <dl className="profile-stats">
+      <dt>Серия</dt>
+      <dd>
+        <b>{counted(streak.current, 'день', 'дня', 'дней')}</b>, лучшая{' '}
+        {counted(streak.best, 'день', 'дня', 'дней')}
+      </dd>
+      <dt>Пройдено</dt>
+      <dd>
+        <b>{counted(stats.lessonsDone, 'урок', 'урока', 'уроков')}</b>,{' '}
+        {counted(stats.blocksDone, 'шаг', 'шага', 'шагов')}
+      </dd>
+      <dt>Колоды</dt>
+      <dd>
+        собрано <b>{stats.coursesDone}</b> из {stats.coursesStarted} начатых
+      </dd>
+      <dt>Ответы</dt>
+      <dd>
+        <b>{counted(stats.correctAnswers, 'верный ответ', 'верных ответа', 'верных ответов')}</b>,{' '}
+        {counted(stats.mistakes, 'ошибка', 'ошибки', 'ошибок')}
+      </dd>
+      <dt>Ачивки</dt>
+      <dd>
+        <b>{earned}</b> из {total}
+      </dd>
+    </dl>
   );
 }
 
@@ -163,12 +165,12 @@ function ProfileView({ data, reload }) {
   const locked = achievements.filter((a) => !a.earnedAt);
   return (
     <div className="profile-page">
-      <PageHead section="Личный кабинет" title={user.name} />
+      <PageHead title={user.name} />
       <div className="profile-meta">
         <span className="avatar big">{user.name[0]}</span>
         <div>
           <span className="role-pill">{ROLES[user.role] ?? user.role}</span>
-          <small>{user.email} · с нами с {date(user.createdAt)}</small>
+          <small>{user.email}, с нами с {date(user.createdAt)}</small>
           <NameEditor
             name={user.name}
             onSaved={async () => {
@@ -176,50 +178,29 @@ function ProfileView({ data, reload }) {
               reload();
             }}
           />
+          {((user.role === 'USER' && session.user?.role === 'USER') || becameAuthor) && (
+            <BecomeAuthor
+              onBecame={() => {
+                setBecameAuthor(true);
+                reload();
+              }}
+            />
+          )}
         </div>
       </div>
 
-      {((user.role === 'USER' && session.user?.role === 'USER') || becameAuthor) && (
-        <BecomeAuthor
-          onBecame={() => {
-            setBecameAuthor(true);
-            reload();
-          }}
-        />
-      )}
-
-      <div className="stat-tiles">
-        <div className="tile accent">
-          <small>Серия</small>
-          <strong>{counted(streak.current, 'день', 'дня', 'дней')}</strong>
-          <span>лучшая — {counted(streak.best, 'день', 'дня', 'дней')}</span>
+      <section className="profile-block activity">
+        <div>
+          <h2>
+            <CalendarDays size={18} /> Активность
+          </h2>
+          <Summary
+            stats={stats}
+            streak={streak}
+            earned={earned.length}
+            total={achievements.length}
+          />
         </div>
-        <div className="tile">
-          <small>Уроков пройдено</small>
-          <strong>{stats.lessonsDone}</strong>
-          <span>{counted(stats.blocksDone, 'шаг', 'шага', 'шагов')}</span>
-        </div>
-        <div className="tile">
-          <small>Колод собрано</small>
-          <strong>{stats.coursesDone}</strong>
-          <span>начато {stats.coursesStarted}</span>
-        </div>
-        <div className="tile">
-          <small>Ачивки</small>
-          <strong>
-            {earned.length}
-            <em> / {achievements.length}</em>
-          </strong>
-          <span>
-            верных ответов {stats.correctAnswers} · ошибок {stats.mistakes}
-          </span>
-        </div>
-      </div>
-
-      <section className="profile-block">
-        <h2>
-          <CalendarDays size={18} /> Активность
-        </h2>
         <Calendar streak={streak} />
       </section>
 
@@ -235,9 +216,9 @@ function ProfileView({ data, reload }) {
                   <small>
                     {c.completedAt
                       ? 'собрана ' + new Date(c.completedAt).toLocaleDateString('ru')
-                      : `${c.lessonsDone} из ${c.lessonsTotal} уроков · ${c.percent}%`}
-                    {c.inRevision && ' · на доработке у автора'}
-                    {!c.available && ' · снята с полки'}
+                      : `${c.lessonsDone} из ${c.lessonsTotal} уроков, ${c.percent}%`}
+                    {c.inRevision && ', на доработке у автора'}
+                    {!c.available && ', снята с полки'}
                   </small>
                 </li>
               ))}
@@ -264,7 +245,7 @@ function ProfileView({ data, reload }) {
                 ))}
               </ul>
               <a className="outline" href={link('review')}>
-                К повторению <ArrowRight size={15} />
+                К повторению
               </a>
             </>
           ) : (
@@ -283,10 +264,16 @@ function ProfileView({ data, reload }) {
                 <div>
                   <strong>{a.title}</strong>
                   <span>{a.description}</span>
-                  <small>
-                    {a.course ? a.course.name : 'Вся платформа'}
-                    {a.earnedAt && ' · ' + new Date(a.earnedAt).toLocaleDateString('ru')}
-                  </small>
+                  {(a.course || a.earnedAt) && (
+                    <small>
+                      {[
+                        a.course?.name,
+                        a.earnedAt && 'получена ' + new Date(a.earnedAt).toLocaleDateString('ru'),
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </small>
+                  )}
                 </div>
               </li>
             ))}

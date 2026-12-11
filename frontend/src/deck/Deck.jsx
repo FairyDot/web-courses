@@ -197,7 +197,7 @@ function LessonCard({ card, courseId, flipped, onFlip }) {
           <div className="face-body">
             <Suit tech={card.tech} size="lg" className="face-suit" />
             <div className="face-module">
-              {card.module} · карта {card.rank}
+              {card.module}, карта {card.rank}
             </div>
             <h3>{card.name}</h3>
             {description && <p className="face-desc">{description}</p>}
@@ -238,13 +238,19 @@ function LessonCard({ card, courseId, flipped, onFlip }) {
                 : card.state === 'partial'
                   ? 'Продолжить урок'
                   : 'Открыть урок'}
-              <ArrowRight size={15} />
             </a>
           </div>
         </section>
       </div>
     </div>
   );
+}
+
+function suitProgress(g) {
+  const done = g.cards.filter((c) => c.state === 'done').length;
+  return done === g.cards.length
+    ? 'вся масть собрана'
+    : `${done} из ${counted(g.cards.length, 'карты', 'карт', 'карт')}`;
 }
 
 function MiniCard({ card, current, onClick, href, courseId, order }) {
@@ -418,7 +424,7 @@ function DeckTable({ data, courseId }) {
       <a className="back" href={link('catalog')}>
         <ArrowLeft size={15} /> Все курсы
       </a>
-      <PageHead title={data.name} section="Колода курса" />
+      <PageHead title={data.name} />
       <div className="deck-intro">
         <div>
           {data.description && <p>{data.description}</p>}
@@ -496,20 +502,18 @@ function DeckTable({ data, courseId }) {
                   href={link('learn', courseId, card.moduleId, card.id)}
                   onClick={() => remember(courseId, card.id)}
                 >
-                  {card.state === 'partial' ? 'Продолжить' : 'Открыть урок'}{' '}
-                  <ArrowRight size={15} />
+                  {card.state === 'partial' ? 'Продолжить' : 'Открыть урок'}
                 </a>
               </div>
               <small className="keys">
-                Смахни карту или нажми <kbd>←</kbd> <kbd>→</kbd> ·{' '}
-                <kbd>пробел</kbd> переворачивает · <kbd>Enter</kbd> открывает
+                Листай карты стрелками <kbd>←</kbd> <kbd>→</kbd> или смахни. <kbd>Пробел</kbd>{' '}
+                переворачивает карту, <kbd>Enter</kbd> открывает урок.
               </small>
             </section>
 
             <aside className="suits" aria-label="Масти колоды">
               <h2>Масти</h2>
               {modules.map((g) => {
-                const done = g.cards.filter((c) => c.state === 'done').length;
                 const active = g.index === card.moduleIndex;
                 return (
                   <button
@@ -521,11 +525,7 @@ function DeckTable({ data, courseId }) {
                     <Suit tech={g.tech} />
                     <span className="suit-text">
                       <strong>{g.name}</strong>
-                      <small>
-                        {done === g.cards.length
-                          ? 'вся масть собрана'
-                          : `${done} из ${counted(g.cards.length, 'карты', 'карт', 'карт')}`}
-                      </small>
+                      <small>{suitProgress(g)}</small>
                     </span>
                   </button>
                 );
@@ -539,7 +539,10 @@ function DeckTable({ data, courseId }) {
               <div className="spread-row" key={g.id}>
                 <div className="spread-label">
                   <Suit tech={g.tech} size="sm" />
-                  <span>{g.name}</span>
+                  <span>
+                    {g.name}
+                    <small className="spread-count">{suitProgress(g)}</small>
+                  </span>
                 </div>
                 <div className="fan">
                   {g.cards.map((c, ci) => (
@@ -561,6 +564,18 @@ function DeckTable({ data, courseId }) {
   );
 }
 
+// Сравнение заголовка и условия без разметки: часто автор пишет вопрос дважды
+export const plain = (s) => (s ?? '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+// Вариант ответа, похожий на код (тег, селектор, свойство, выражение), показываем моноширинным
+export function OptionText({ text }) {
+  const t = text.trim();
+  const ticked = /^`([^`]+)`$/.exec(t);
+  if (ticked) return <code>{ticked[1]}</code>;
+  if (/[<>{}[\];=]/.test(t) || /^[.#:]?[a-z][\w-]*(\(\))?$/i.test(t)) return <code>{t}</code>;
+  return t;
+}
+
 function Exercise({ block, onPass, onFail }) {
   const ex = block.exercise,
     [selected, setSelected] = useState([]),
@@ -569,12 +584,15 @@ function Exercise({ block, onPass, onFail }) {
   if (!ex) return <p>Задание ещё не заполнено.</p>;
   const multi = ex.type === 'MULTIPLE_CHOICE';
   const options = [...(ex.exerciseOptions ?? [])].sort(byPosition);
+  const repeats = plain(ex.description) === plain(ex.title);
   return (
     <>
       <h3 className="task-title">{ex.title}</h3>
-      <div className="prose">
-        <Md>{ex.description}</Md>
-      </div>
+      {!repeats && (
+        <div className="prose">
+          <Md>{ex.description}</Md>
+        </div>
+      )}
       {hint ? (
         <details className="hint-box" open={fails === HINT_AFTER || undefined}>
           <summary>Подсказка</summary>
@@ -585,7 +603,7 @@ function Exercise({ block, onPass, onFail }) {
         !block.isCompleted && (
           <p className="hint-lock">
             Подсказка откроется после {HINT_AFTER}-й ошибки
-            {fails > 0 && ` · осталось ${HINT_AFTER - fails}`}
+            {fails > 0 && `, осталось ${HINT_AFTER - fails}`}
           </p>
         )
       )}
@@ -650,7 +668,7 @@ function Exercise({ block, onPass, onFail }) {
                       )
                     }
                   />
-                  {o.option}
+                  <OptionText text={o.option} />
                 </label>
               ))}
             </div>
@@ -702,9 +720,9 @@ function LessonTable({ data, c, m, l, focus }) {
             <Suit tech={card.tech} size="xs" />
           </span>
           <div>
-            <div className="kicker">
-              {card.module} · карта {card.number} из {cards.length}
-            </div>
+            <p className="lesson-meta">
+              {card.module}, карта {card.number} из {cards.length}
+            </p>
             <h1 className="lesson-title">{card.name}</h1>
           </div>
         </div>
@@ -890,7 +908,6 @@ function BlockDeck({ result, c, m, l, focus, card, next, techs, onChange }) {
         ) : (
           <div className="finale">
             {allDone && fresh.size > 0 && <Burst techs={techs} />}
-            <div className="kicker">Конец урока</div>
             <h2>
               {allDone
                 ? 'Карта собрана'
@@ -928,7 +945,7 @@ function BlockDeck({ result, c, m, l, focus, card, next, techs, onChange }) {
               </a>
             ) : (
               <a className="primary" href={link('learn', c)}>
-                Колода пройдена — к раскладке <ArrowRight size={15} />
+                Вернуться к колоде
               </a>
             )}
           </div>

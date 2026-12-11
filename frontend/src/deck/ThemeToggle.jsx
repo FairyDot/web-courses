@@ -5,13 +5,15 @@ import { Moon, Sun } from 'lucide-react';
 // в index.html (до отрисовки, чтобы не было вспышки светлой темы).
 // Пока пользователь сам не выбрал тему, она следует за системной.
 const KEY = 'theme';
-const COLORS = { light: '#f4ece0', dark: '#1c1612' };
+const COLORS = { light: '#f8f0e5', dark: '#141c26' };
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', COLORS[theme]);
+  // Переключателей два (в шапке и в мобильном меню), держим их в одном состоянии
+  window.dispatchEvent(new CustomEvent('themechange', { detail: theme }));
 }
 
 function saved() {
@@ -35,8 +37,13 @@ export function ThemeToggle() {
       applyTheme(next);
       setTheme(next);
     };
+    const onApply = (e) => setTheme(e.detail);
     media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
+    window.addEventListener('themechange', onApply);
+    return () => {
+      media.removeEventListener('change', onChange);
+      window.removeEventListener('themechange', onApply);
+    };
   }, []);
 
   const dark = theme === 'dark';

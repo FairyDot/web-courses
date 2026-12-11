@@ -137,7 +137,7 @@ function describe(a) {
     a.archived && 'скрыта',
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 function AchievementList({ items, courseId, editable, reload }) {

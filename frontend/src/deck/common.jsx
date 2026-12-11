@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ArrowUpRight, Inbox, RotateCw } from 'lucide-react';
+import { ChevronRight, Inbox, RotateCw } from 'lucide-react';
 import { api } from '../api/client.js';
 
 export const link = (...parts) =>
@@ -119,11 +119,10 @@ export function Form({
     </form>
   );
 }
-export function PageHead({ section, title, children }) {
+export function PageHead({ title, children }) {
   return (
     <div className="pagehead">
       <div>
-        {section && <div className="kicker">{section}</div>}
         <h1>{title}</h1>
       </div>
       {children}
@@ -134,7 +133,7 @@ export function Empty({ children }) {
   return (
     <p className="empty">
       <Inbox size={20} />
-      {children}
+      <span>{children}</span>
     </p>
   );
 }
@@ -145,7 +144,7 @@ export function Row({ href, title, meta }) {
         <strong>{title}</strong>
         {meta && <small>{meta}</small>}
       </span>
-      <ArrowUpRight size={17} />
+      <ChevronRight size={17} />
     </a>
   );
 }

@@ -23,7 +23,6 @@ import {
   Loader2,
   Plus,
   Send,
-  Sparkles,
   Trash2,
   Trophy,
   Users,
@@ -221,7 +220,7 @@ export function StudioList({ all = false }) {
   const date = (d) => new Date(d).toLocaleDateString('ru');
   return (
     <>
-      <PageHead section="Студия автора" title={all ? 'Все курсы' : 'Мои курсы'}>
+      <PageHead title={all ? 'Все курсы' : 'Мои курсы'}>
         <a className="primary" href={link('studio', 'new')}>
           <Plus size={16} /> Создать курс
         </a>
@@ -272,7 +271,7 @@ export function StudioList({ all = false }) {
                               plural(c._count.enrollments, 'ученик', 'ученика', 'учеников'),
                           ]
                             .filter(Boolean)
-                            .join(' · ')}
+                            .join(', ')}
                         </small>
                       </a>
                       <StatusPill status={c.status} />
@@ -384,7 +383,7 @@ export function NewCourse() {
       <a className="back" href={link('studio')}>
         <ArrowLeft size={15} /> Мои курсы
       </a>
-      <PageHead section="Студия автора" title="Новый курс" />
+      <PageHead title="Новый курс" />
       <section className="studio-card">
         <AboutForm
           label="Создать курс и перейти к программе"
@@ -744,7 +743,7 @@ function ProgramModule({ courseId, module: m, base, run, rowProps, handle }) {
               {plural(l.lessonBlocks.length, 'шаг', 'шага', 'шагов')}
             </small>
             <a className="outline small" href={link(base, courseId, 'lesson', l.id)}>
-              Шаги <ArrowRight size={14} />
+              Шаги
             </a>
             <span className="prog-tools">
               <DeleteButton
@@ -817,9 +816,9 @@ function LessonStudio({ courseId, base, lessons, lessonId, step, refresh }) {
   return (
     <section className="studio-card lesson-studio">
       <header className="studio-head">
-        <div className="kicker">
-          <Suit tech={m.tech} size="xs" /> {m.name} · карта {rank}
-        </div>
+        <p className="lesson-meta">
+          <Suit tech={m.tech} size="xs" /> {m.name}, карта {rank}
+        </p>
         <InlineName
           big
           label="Название урока"
@@ -880,7 +879,7 @@ function LessonStudio({ courseId, base, lessons, lessonId, step, refresh }) {
       {creating === 'new-text' && (
         <TextStep
           key="new-text"
-          title={`Новый шаг ${blocks.length + 1} · теория`}
+          title={`Новый шаг ${blocks.length + 1}: теория`}
           onSave={async (content) => {
             await Api.createBlock(ids.c, ids.m, ids.l, {
               type: 'TEXT',
@@ -895,7 +894,7 @@ function LessonStudio({ courseId, base, lessons, lessonId, step, refresh }) {
       {creating === 'new-task' && (
         <TaskStep
           key="new-task"
-          title={`Новый шаг ${blocks.length + 1} · задание`}
+          title={`Новый шаг ${blocks.length + 1}: задание`}
           onSave={async (form) => {
             const created = await Api.createBlock(ids.c, ids.m, ids.l, {
               type: 'EXERCISE',
@@ -927,7 +926,7 @@ function LessonStudio({ courseId, base, lessons, lessonId, step, refresh }) {
         <div className="step-frame">
           <div className="step-bar">
             <span>
-              Шаг {index + 1} из {blocks.length} ·{' '}
+              Шаг {index + 1} из {blocks.length},{' '}
               {block.type === 'TEXT' ? 'теория' : 'задание'}
             </span>
             <span className="prog-tools">
@@ -1495,7 +1494,7 @@ function AiReport({ course, modules }) {
   return (
     <div className="ai-report">
       <h3>
-        <Sparkles size={17} /> Отчёт нейросети
+        Отчёт нейросети
       </h3>
       <p className="ai-meta">
         <span className={'ai-score' + (report.isValid ? ' ok' : ' bad')}>{report.score} / 100</span>
@@ -1630,9 +1629,7 @@ function Publish({ course, editable, issues, counts, modules, refresh, admin, ow
             </p>
             <Form
               label={
-                <>
-                  <Sparkles size={15} /> Отправить на проверку
-                </>
+                'Отправить на проверку'
               }
               onSave={async () => {
                 await mutate('/course/' + course.id + '/submit-for-review', 'POST');
@@ -1666,7 +1663,7 @@ function Preview({ course, modules }) {
               {l.lessonBlocks.map((b, bi) => (
                 <div className="preview-step" key={b.id}>
                   <small className="muted">
-                    Шаг {bi + 1} · {b.type === 'TEXT' ? 'теория' : 'задание'}
+                    Шаг {bi + 1}, {b.type === 'TEXT' ? 'теория' : 'задание'}
                   </small>
                   {b.exercise ? (
                     <>

@@ -4,6 +4,7 @@ import { Api } from '../api/endpoints.js';
 import { useSession } from '../lib/session.jsx';
 import { PageHead, State, link, useData } from './common.jsx';
 import { Md } from './markdown.jsx';
+import { OptionText, plain } from './Deck.jsx';
 
 const rules = new Intl.PluralRules('ru');
 const counted = (n, one, few, many) =>
@@ -23,7 +24,7 @@ export function Review() {
   const due = useData('/review/due?limit=10&round=' + round);
   return (
     <>
-      <PageHead section="Колода ошибок" title="Повторение" />
+      <PageHead title="Повторение" />
       <State resource={due}>
         {(data) => <ReviewRound key={round} items={data.items} onAgain={() => setRound((n) => n + 1)} />}
       </State>
@@ -59,7 +60,7 @@ function Nothing() {
         )}
       </State>
       <a className="outline" href={link('catalog')}>
-        К полке курсов <ArrowRight size={15} />
+        К полке курсов
       </a>
     </div>
   );
@@ -223,12 +224,14 @@ function ReviewCard({ item, onAnswered, onNext }) {
     <article className="review-card">
       {head}
       <small className="muted">
-        {ex.course.name} · {ex.lessonName}
+        {ex.course.name}, {ex.lessonName}
       </small>
       <h2>{ex.title}</h2>
-      <div className="prose">
-        <Md>{ex.description}</Md>
-      </div>
+      {plain(ex.description) !== plain(ex.title) && (
+        <div className="prose">
+          <Md>{ex.description}</Md>
+        </div>
+      )}
       <form
         className="form"
         onSubmit={(e) => {
@@ -272,7 +275,7 @@ function ReviewCard({ item, onAnswered, onNext }) {
                     )
                   }
                 />
-                {o.option}
+                <OptionText text={o.option} />
               </label>
             ))}
           </div>
