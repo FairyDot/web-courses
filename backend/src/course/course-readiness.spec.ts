@@ -1,4 +1,4 @@
-import { readinessIssues, theoryIssue } from './course-readiness.js';
+import { imageIssue, readinessIssues, theoryIssue } from './course-readiness.js';
 
 describe('Минимальное содержание теоретического шага', () => {
   it.each([
@@ -78,5 +78,26 @@ describe('Минимальное содержание теоретическог
     expect(issues).toHaveLength(1);
     expect(issues[0]).toContain('блок 81');
     expect(issues[0]).toContain('Знакомство');
+  });
+});
+
+describe('Картинки в тексте урока', () => {
+  it.each([
+    'Танк ![т-34](https://example.com/t34.png) едет.',
+    '![x](//example.com/a.png)',
+    '![x](/illustrations/../secret.png)',
+    '![x][pic]\n\n[pic]: https://example.com/a.png',
+    '![x](data:image/png;base64,AAAA)',
+  ])('блокирует чужую картинку %j', (content) => {
+    expect(imageIssue(content)).toBeTypeOf('string');
+  });
+
+  it.each([
+    'Схема: ![блочная модель](/illustrations/html-course/box.png)',
+    'Ссылка на [MDN](https://developer.mozilla.org) разрешена.',
+    'Без картинок.',
+    null,
+  ])('пропускает свои картинки и ссылки %j', (content) => {
+    expect(imageIssue(content)).toBeUndefined();
   });
 });

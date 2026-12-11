@@ -49,6 +49,8 @@ type Course = Pick<
 type MarkdownNode = {
   type: string;
   value?: string;
+  url?: string;
+  identifier?: string;
   children?: MarkdownNode[];
 };
 
@@ -93,6 +95,31 @@ export function theoryIssue(
   return undefined;
 }
 
+// Картинки — только свои, из frontend/public/illustrations: чужие адреса
+// ломаются, их можно подменить после проверки, а сервер-источник видит
+// IP учеников. То же правило при отрисовке — frontend/src/deck/markdown.jsx.
+const OWN_IMAGE = /^\/illustrations\/(?!.*\.\.)/;
+
+export function imageIssue(content: string | null): string | undefined {
+  if (!content?.trim()) return undefined;
+  const urls: string[] = [];
+  const references = new Set<string>();
+  const definitions = new Map<string, string>();
+  const walk = (node: MarkdownNode) => {
+    if (node.type === 'image') urls.push(node.url ?? '');
+    if (node.type === 'imageReference' && node.identifier)
+      references.add(node.identifier);
+    if (node.type === 'definition' && node.identifier)
+      definitions.set(node.identifier, node.url ?? '');
+    node.children?.forEach(walk);
+  };
+  walk(fromMarkdown(content));
+  for (const id of references) urls.push(definitions.get(id) ?? '');
+  if (urls.some((url) => !OWN_IMAGE.test(url)))
+    return 'картинки с других сайтов не поддерживаются, загрузка своих появится позже — уберите картинку.';
+  return undefined;
+}
+
 export function readinessIssues(course: Course) {
   const issues: string[] = [];
   if (!course.name.trim() || !course.description.trim())
@@ -111,6 +138,8 @@ export function readinessIssues(course: Course) {
         if (block.type === 'TEXT') {
           const issue = theoryIssue(block.content, lesson.name);
           if (issue) issues.push(label + issue);
+          const image = imageIssue(block.content);
+          if (image) issues.push(label + image);
           continue;
         }
         const ex = block.exercise;
@@ -118,6 +147,8 @@ export function readinessIssues(course: Course) {
           issues.push(label + 'заполните задание.');
           continue;
         }
+        const image = imageIssue(ex.description);
+        if (image) issues.push(label + 'вопрос: ' + image);
         try {
           validateExercise(ex.type, ex.acceptedAnswers);
           if (ex.type === 'TEXT_INPUT') {
