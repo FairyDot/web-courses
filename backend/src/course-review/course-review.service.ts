@@ -1,6 +1,7 @@
 import {
   BadGatewayException,
   Injectable,
+  Logger,
   PayloadTooLargeException,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -30,7 +31,23 @@ const PartReportSchema = CourseReportSchema.extend({
   summary: z.string().min(1).max(6000),
 });
 type PartReport = z.infer<typeof PartReportSchema>;
-const TopicSchema = z.object({ isIt: z.boolean(), reason: z.string().default('') });
+// Вердикт строкой, а не полем isIt: с ключом isIt GigaChat иногда отвечал
+// {"is": true}, и ответ не проходил схему.
+const TopicSchema = z.object({
+  verdict: z.enum(['IT', 'NOT_IT']),
+  reason: z.string().default(''),
+});
+// Модель отвечает случайно, поэтому один кривой ответ не должен
+// отправлять курс обратно в черновик: спрашиваем ещё раз.
+const TOPIC_ATTEMPTS = 2;
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
 
 // Короткая выжимка курса для проверки темы: названия, описания и начало
 // каждого шага. Целиком курс не нужен — хватает, чтобы понять, чему он учит.
@@ -57,6 +74,8 @@ function topicDigest(course: CourseDto) {
 
 @Injectable()
 export class CourseReviewService {
+  private readonly logger = new Logger(CourseReviewService.name);
+
   constructor(private readonly gigaChat: GigaChatService) {}
 
   async reviewCourse(input: CourseDto): Promise<CourseReportResult> {
@@ -301,17 +320,17 @@ export class CourseReviewService {
 
   private async checkTopic(course: CourseDto) {
     const message = JSON.stringify(topicDigest(course)).slice(0, 12000);
-    const text = await this.gigaChat.sendMessage(message, COURSE_TOPIC_PROMPT);
-    let value: unknown;
-    try {
-      value = JSON.parse(text);
-    } catch {
-      throw new BadGatewayException('GigaChat вернул неверный JSON при проверке темы');
+    for (let attempt = 1; ; attempt++) {
+      const text = await this.gigaChat.sendMessage(message, COURSE_TOPIC_PROMPT);
+      const parsed = TopicSchema.safeParse(parseJson(text));
+      if (parsed.success)
+        return { isIt: parsed.data.verdict === 'IT', reason: parsed.data.reason };
+      this.logger.warn(
+        `Ответ о теме курса не прошёл схему (попытка ${attempt}): ${text.slice(0, 300)}`,
+      );
+      if (attempt >= TOPIC_ATTEMPTS)
+        throw new BadGatewayException('Ответ GigaChat о теме курса не соответствует схеме');
     }
-    const parsed = TopicSchema.safeParse(value);
-    if (!parsed.success)
-      throw new BadGatewayException('Ответ GigaChat о теме курса не соответствует схеме');
-    return parsed.data;
   }
 
   private async reviewPart(
