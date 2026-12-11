@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { theoryIssue } from '../course/course-readiness.js';
 import { GigaChatService } from './gigachat.service.js';
 import { COURSE_REVIEW_PROMPT } from './course-review.prompt.js';
+import { COURSE_TOPIC_PROMPT } from './course-topic.prompt.js';
 import {
   CourseSchema,
   CourseReportSchema,
@@ -29,6 +30,30 @@ const PartReportSchema = CourseReportSchema.extend({
   summary: z.string().min(1).max(6000),
 });
 type PartReport = z.infer<typeof PartReportSchema>;
+const TopicSchema = z.object({ isIt: z.boolean(), reason: z.string().default('') });
+
+// Короткая выжимка курса для проверки темы: названия, описания и начало
+// каждого шага. Целиком курс не нужен — хватает, чтобы понять, чему он учит.
+function topicDigest(course: CourseDto) {
+  const cut = (text: string | null | undefined, size: number) =>
+    (text ?? '').replace(/\s+/g, ' ').trim().slice(0, size);
+  return {
+    name: course.name,
+    description: cut(course.description, 600),
+    modules: course.modules.map((module) => ({
+      name: module.name,
+      lessons: module.lessons.map((lesson) => ({
+        name: lesson.name,
+        description: cut(lesson.description, 200),
+        steps: lesson.lessonBlocks.map((block) =>
+          block.exercise
+            ? cut(block.exercise.title + ': ' + block.exercise.description, 200)
+            : cut(block.content, 200),
+        ),
+      })),
+    })),
+  };
+}
 
 @Injectable()
 export class CourseReviewService {
@@ -58,6 +83,23 @@ export class CourseReviewService {
     }
     if (theoryIssues.length) {
       return { isValid: false, score: 0, issues: theoryIssues };
+    }
+
+    const topic = await this.checkTopic(course);
+    if (!topic.isIt) {
+      return {
+        isValid: false,
+        score: 0,
+        issues: [
+          {
+            entityType: 'course',
+            entityId: course.id,
+            category: 'not_it',
+            severity: 'critical',
+            reason: `Курс не по IT: ${topic.reason || 'платформа публикует только курсы по информационным технологиям.'}`,
+          },
+        ],
+      };
     }
 
     const allowedEntities = this.entityKeys(course);
@@ -257,6 +299,21 @@ export class CourseReviewService {
     ];
   }
 
+  private async checkTopic(course: CourseDto) {
+    const message = JSON.stringify(topicDigest(course)).slice(0, 12000);
+    const text = await this.gigaChat.sendMessage(message, COURSE_TOPIC_PROMPT);
+    let value: unknown;
+    try {
+      value = JSON.parse(text);
+    } catch {
+      throw new BadGatewayException('GigaChat вернул неверный JSON при проверке темы');
+    }
+    const parsed = TopicSchema.safeParse(value);
+    if (!parsed.success)
+      throw new BadGatewayException('Ответ GigaChat о теме курса не соответствует схеме');
+    return parsed.data;
+  }
+
   private async reviewPart(
     message: string,
     allowedEntities: Set<string>,
@@ -274,18 +331,20 @@ export class CourseReviewService {
     if (!parsed.success)
       throw new BadGatewayException('Отчёт GigaChat не соответствует схеме');
 
-    for (const issue of parsed.data.issues) {
-      if (!allowedEntities.has(`${issue.entityType}:${issue.entityId}`)) {
-        throw new BadGatewayException(
-          'GigaChat указал неизвестный элемент курса',
-        );
+    // GigaChat иногда путает идентификаторы. Раньше из-за этого отбрасывалась
+    // вся проверка; теперь замечание сохраняется и относится ко всему курсу.
+    const courseKey = [...allowedEntities].find((key) => key.startsWith('course:'));
+    const issues = parsed.data.issues.map((found) => {
+      let issue = found;
+      if (courseKey && !allowedEntities.has(`${issue.entityType}:${issue.entityId}`)) {
+        issue = { ...issue, entityType: 'course', entityId: courseKey.slice('course:'.length) };
       }
-    }
-    // Бессмысленный текст и заглушки блокируют курс даже при warning от модели.
-    const issues = parsed.data.issues.map((issue) => {
+      // Бессмысленный текст, заглушки и не-IT тематика блокируют курс
+      // даже при warning от модели.
       if (
         issue.category === 'meaningless_text' ||
-        issue.category === 'placeholder'
+        issue.category === 'placeholder' ||
+        issue.category === 'not_it'
       ) {
         return { ...issue, severity: 'critical' as const };
       }

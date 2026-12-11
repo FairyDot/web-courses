@@ -65,6 +65,7 @@ export const ReportSchema = z.object({
     'incorrect_exercise',
     'topic_mismatch',
     'clarity',
+    'not_it',
   ]),
   // GigaChat иногда забывает reason. Без значения по умолчанию весь отчёт
   // отбрасывается и курс уходит в черновик, хотя замечание найдено.
