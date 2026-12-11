@@ -12,7 +12,20 @@ export const emptyExercise = { title: '', description: '', type: 'SINGLE_CHOICE'
 
 export const LIMITS = { title: 200, description: 4000, hint: 1000, explanation: 4000, option: 500, answer: 500, items: 10 };
 
-const answerList = (text) => [...new Set(text.split('\n').map((a) => a.trim()).filter(Boolean))];
+// Те же правила, что answerTextIssue на бэке (exercise-rules.ts):
+// код вроде <p> можно, картинки, src= и ссылки — нельзя.
+const NOT_TEXT = [
+  /<\s*\/?\s*(img|src|picture|svg|video|iframe|a)\b/i,
+  /\bsrc\s*=/i,
+  /!\[[^\]]*\]\(/,
+  /\bhttps?:\/\//i,
+  /\bwww\.\S/i,
+  /\bdata:image\//i,
+];
+const notText = (text) => NOT_TEXT.some((pattern) => pattern.test(text));
+const NOT_TEXT_ERROR = 'Ответы могут быть только текстом: картинки и ссылки не поддерживаются.';
+
+const answerList = (text) =>[...new Set(text.split('\n').map((a) => a.trim()).filter(Boolean))];
 
 export function validate(form) {
   if (!form.title.trim()) return 'Заполни заголовок задания.';
@@ -26,6 +39,7 @@ export function validate(form) {
     if (!answers.length) return 'Укажи хотя бы один правильный ответ.';
     if (answers.length > LIMITS.items) return `Правильных ответов — не больше ${LIMITS.items}.`;
     if (answers.some((a) => a.length > LIMITS.answer)) return `Каждый ответ — максимум ${LIMITS.answer} символов.`;
+    if (answers.some(notText)) return NOT_TEXT_ERROR;
     return '';
   }
   const options = form.options.filter((o) => o.text.trim());
@@ -33,6 +47,7 @@ export function validate(form) {
   if (options.length > LIMITS.items) return `Вариантов — не больше ${LIMITS.items}.`;
   const texts = options.map((o) => o.text.trim().toLowerCase());
   if (new Set(texts).size !== texts.length) return 'Варианты ответа не должны повторяться.';
+  if (options.some((o) => notText(o.text))) return NOT_TEXT_ERROR;
   if (form.options.some((o) => o.isValid && !o.text.trim())) return 'Правильным отмечен пустой вариант — заполни его или сними отметку.';
   const correct = options.filter((o) => o.isValid).length;
   if (form.type === 'SINGLE_CHOICE' && correct !== 1) return 'Отметь ровно один правильный вариант.';
