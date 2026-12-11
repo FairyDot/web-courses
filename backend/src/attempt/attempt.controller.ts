@@ -1,7 +1,7 @@
 import { Controller, Post, Body } from '@nestjs/common';
 import { AttemptService } from './attempt.service.js';
 import { Authorization } from '../auth/decorators/authorization.decorator.js';
-import { Authorizate } from '../auth/decorators/authorizate.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto.js';
 
 @Authorization()
@@ -11,7 +11,7 @@ export class AttemptController {
   @Post()
   submitAttempt(
     @Body() dto: SubmitAttemptDto,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.attemptService.submitAttempt(userId, dto);
   }

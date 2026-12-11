@@ -10,7 +10,7 @@ export type { AuthorizedUser } from '../interfaces/authorized-user.interface.js'
 
 type AuthorizedRequest = Request & { user?: AuthorizedUser };
 
-export const Authorizate = createParamDecorator(
+export const CurrentUser = createParamDecorator(
   (data: keyof AuthorizedUser | undefined, ctx: ExecutionContext) => {
     const request = ctx.switchToHttp().getRequest<AuthorizedRequest>();
     const user = request.user;

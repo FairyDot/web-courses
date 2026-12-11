@@ -68,15 +68,15 @@ export class CourseService implements OnModuleInit {
         id: true,
         name: true,
         description: true,
-        user: { select: { name: true } },
+        author: { select: { name: true } },
         modules: { select: { _count: { select: { lessons: true } } } },
       },
     });
-    return courses.map(({ id, name, description, user, modules }) => ({
+    return courses.map(({ id, name, description, author, modules }) => ({
       id,
       name,
       description,
-      authorName: user?.name ?? null,
+      authorName: author.name,
       moduleCount: modules.length,
       lessonCount: modules.reduce(
         (sum, module) => sum + module._count.lessons,
@@ -85,18 +85,11 @@ export class CourseService implements OnModuleInit {
     }));
   }
 
-  async findAll() {
-    return await this.prisma.course.findMany({
-      where: { status: 'PUBLISHED' },
-      orderBy: { name: 'asc' },
-    });
-  }
-
   async findOne(id: string, userId: string) {
     const course = await this.prisma.course.findFirst({
       where: { id, ...learnableCourse(userId) },
       include: {
-        user: { select: { name: true } },
+        author: { select: { name: true } },
         modules: {
           orderBy: { position: 'asc' },
           include: {
@@ -109,10 +102,10 @@ export class CourseService implements OnModuleInit {
       },
     });
     if (!course) throw new NotFoundException('Курс не найден');
-    const { user, ...rest } = course;
+    const { author, ...rest } = course;
     return {
       ...rest,
-      authorName: user?.name ?? null,
+      authorName: author.name,
       inRevision: course.status !== 'PUBLISHED',
     };
   }
@@ -289,7 +282,7 @@ export class CourseService implements OnModuleInit {
       by: ['userId'],
       where: { lessonBlock: inCourse },
       _count: { _all: true },
-      _max: { CompletedAt: true },
+      _max: { completedAt: true },
     });
     const failed = await this.prisma.attempt.groupBy({
       by: ['exerciseId'],
@@ -313,7 +306,7 @@ export class CourseService implements OnModuleInit {
         completedAt,
         doneSteps,
         percent: totalSteps ? Math.round((doneSteps / totalSteps) * 100) : 0,
-        lastActivityAt: row?._max.CompletedAt ?? startedAt,
+        lastActivityAt: row?._max.completedAt ?? startedAt,
       };
     });
 
@@ -365,7 +358,7 @@ export class CourseService implements OnModuleInit {
   }
 
   async getAllCourses() {
-    return this.prisma.course.findMany({
+    const courses = await this.prisma.course.findMany({
       orderBy: { updatedAt: 'desc' },
       select: {
         id: true,
@@ -374,9 +367,13 @@ export class CourseService implements OnModuleInit {
         publishedAt: true,
         updatedAt: true,
         authorId: true,
-        user: { select: { name: true } },
+        author: { select: { name: true } },
       },
     });
+    return courses.map(({ author, ...course }) => ({
+      ...course,
+      authorName: author.name,
+    }));
   }
 
   async unpublish(courseId: string) {

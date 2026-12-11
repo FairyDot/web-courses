@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Authorization } from '../auth/decorators/authorization.decorator.js';
-import { Authorizate } from '../auth/decorators/authorizate.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { Role } from '../generated/prisma/enums.js';
@@ -30,7 +30,7 @@ export class LessonBlockController {
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() dto: CreateLessonBlockDto,
   ) {
     return this.lessonBlockService.create(
@@ -47,7 +47,7 @@ export class LessonBlockController {
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.lessonBlockService.findAll(
       courseId,
@@ -63,7 +63,7 @@ export class LessonBlockController {
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.lessonBlockService.findOne(
       courseId,
@@ -82,7 +82,7 @@ export class LessonBlockController {
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() dto: UpdateLessonBlockDto,
   ) {
     return this.lessonBlockService.update(
@@ -103,7 +103,7 @@ export class LessonBlockController {
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.lessonBlockService.delete(
       courseId,

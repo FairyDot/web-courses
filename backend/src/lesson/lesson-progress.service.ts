@@ -53,33 +53,7 @@ export class LessonProgressService {
     );
     return { ...completion, newAchievements };
   }
-  async completeExerciseBlock(userId: string, lessonBlockId: string) {
-    const block = await this.prisma.lessonBlock.findUnique({
-      where: { id: lessonBlockId },
-    });
 
-    if (!block) {
-      throw new NotFoundException('Блок этого задания не найден');
-    }
-
-    if (block.type !== 'EXERCISE') {
-      throw new BadRequestException('Блок не является заданием');
-    }
-
-    return this.prisma.lessonBlockProgress.upsert({
-      where: {
-        userId_blockId: {
-          userId,
-          blockId: block.id,
-        },
-      },
-      update: {},
-      create: {
-        userId,
-        blockId: block.id,
-      },
-    });
-  }
   async calculateLessonProgress(userId: string, lessonId: string) {
     const totalBlocks = await this.prisma.lessonBlock.count({
       where: { lessonId },

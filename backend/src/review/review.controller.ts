@@ -10,7 +10,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { Authorization } from '../auth/decorators/authorization.decorator.js';
-import { Authorizate } from '../auth/decorators/authorizate.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { ReviewService } from './review.service.js';
 import { ReviewExerciseDto } from './dto/review-exercise.dto.js';
 import { ReviewCardDto } from './dto/review-card.dto.js';
@@ -22,21 +22,21 @@ export class ReviewController {
 
   @Get('due')
   due(
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
   ) {
     return this.review.due(userId, limit);
   }
 
   @Get('stats')
-  stats(@Authorizate('id') userId: string) {
+  stats(@CurrentUser('id') userId: string) {
     return this.review.stats(userId);
   }
 
   @Post('exercise/:id')
   answerExercise(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() dto: ReviewExerciseDto,
   ) {
     return this.review.answerExercise(userId, id, dto);
@@ -45,7 +45,7 @@ export class ReviewController {
   @Post('card/:id')
   answerCard(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() dto: ReviewCardDto,
   ) {
     return this.review.answerCard(userId, id, dto);

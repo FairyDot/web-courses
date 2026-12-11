@@ -25,7 +25,7 @@ enum CourseStatus {
   CHANGES_REQUESTED
 }
 
-enum Exercise_Type {
+enum ExerciseType {
   SINGLE_CHOICE
   MULTIPLE_CHOICE
   TEXT_INPUT
@@ -63,7 +63,6 @@ model User {
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt
   attempts            Attempt[]
-  lessonProgresses    LessonProgress[]
   lessonBlockProgress LessonBlockProgress[]
   courses             Course[]
   enrollments         Enrollment[]
@@ -75,19 +74,19 @@ model User {
 }
 
 model Course {
-  id            String       @id @default(uuid()) @db.Uuid
+  id            String        @id @default(uuid()) @db.Uuid
   name          String
   description   String
-  status        CourseStatus @default(DRAFT)
-  createdAt     DateTime     @default(now())
+  status        CourseStatus  @default(DRAFT)
+  createdAt     DateTime      @default(now())
   submittedAt   DateTime?
   reviewComment String?
   aiReport      Json?
   aiReviewedAt  DateTime?
   publishedAt   DateTime?
-  updatedAt     DateTime     @updatedAt
-  authorId      String       @db.Uuid
-  user          User?        @relation(fields: [authorId], references: [id])
+  updatedAt     DateTime      @updatedAt
+  authorId      String        @db.Uuid
+  author        User          @relation(fields: [authorId], references: [id])
   modules       Module[]
   enrollments   Enrollment[]
   achievements  Achievement[]
@@ -112,16 +111,15 @@ model Module {
 }
 
 model Lesson {
-  id             String           @id @default(uuid()) @db.Uuid
-  name           String
-  position       Int
-  description    String
-  moduleId       String           @db.Uuid
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  lessonBlocks   LessonBlock[]
-  lessonProgress LessonProgress[]
-  module         Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String
+  position     Int
+  description  String
+  moduleId     String        @db.Uuid
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  lessonBlocks LessonBlock[]
+  module       Module        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
 
   @@unique([moduleId, position])
   @@map("Lessons")
@@ -147,7 +145,7 @@ model Exercise {
   id              String           @id @default(uuid()) @db.Uuid
   title           String
   description     String
-  type            Exercise_Type
+  type            ExerciseType
   explanation     String?
   hint            String?
   acceptedAnswers String[]         @default([])
@@ -194,30 +192,18 @@ model Tag {
   id   String @id @default(uuid()) @db.Uuid
   name String @unique
 
-  exercise Exercise[]
-  card     Card[]
-  stats    TagStat[]
+  exercises Exercise[]
+  cards     Card[]
+  stats     TagStat[]
 
   @@map("Tags")
-}
-
-model LessonProgress {
-  id              String @id @default(uuid()) @db.Uuid
-  progressPercent Int    @default(0)
-  lessonId        String @db.Uuid
-  userId          String @db.Uuid
-  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lesson          Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, lessonId])
-  @@map("Lesson_progress")
 }
 
 model LessonBlockProgress {
   id          String   @id @default(uuid()) @db.Uuid
   userId      String   @db.Uuid
   blockId     String   @db.Uuid
-  CompletedAt DateTime @default(now())
+  completedAt DateTime @default(now())
 
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   lessonBlock LessonBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
@@ -227,14 +213,14 @@ model LessonBlockProgress {
 }
 
 model Card {
-  id            String  @id @default(uuid()) @db.Uuid
+  id            String   @id @default(uuid()) @db.Uuid
   name          String
   content       String
-  Tries_count   Int     @default(0)
-  userAnswer    String?
   correctAnswer String
   type          CardType @default(INPUT)
-  TagId         Tag[]
+  tags          Tag[]
+
+  @@map("Cards")
 }
 
 model Enrollment {
@@ -314,4 +300,3 @@ model UserAchievement {
   @@id([userId, achievementId])
   @@map("User_achievements")
 }
-

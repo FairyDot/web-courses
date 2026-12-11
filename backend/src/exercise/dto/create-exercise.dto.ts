@@ -10,7 +10,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { Exercise_Type } from '../../generated/prisma/enums.js';
+import { ExerciseType } from '../../generated/prisma/enums.js';
 import { Trim } from '../../common/trim.decorator.js';
 
 export class CreateExerciseDto {
@@ -26,8 +26,8 @@ export class CreateExerciseDto {
   @MaxLength(4000, { message: 'Вопрос — максимум 4000 символов' })
   description: string;
 
-  @IsEnum(Exercise_Type, { message: 'Неизвестный тип задания' })
-  type: Exercise_Type;
+  @IsEnum(ExerciseType, { message: 'Неизвестный тип задания' })
+  type: ExerciseType;
 
   @IsOptional()
   @Trim()

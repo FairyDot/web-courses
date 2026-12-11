@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Authorization } from '../auth/decorators/authorization.decorator.js';
-import { Authorizate } from '../auth/decorators/authorizate.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { LessonService } from './lesson.service.js';
 import { LessonProgressService } from './lesson-progress.service.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
@@ -33,7 +33,7 @@ export class LessonController {
   create(
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() createLessonDto: CreateLessonDto,
   ) {
     return this.lessonService.create(
@@ -49,7 +49,7 @@ export class LessonController {
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.lessonService.getLessonById(courseId, id, userId, moduleId);
   }
@@ -61,7 +61,7 @@ export class LessonController {
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.lessonService.getLessonByIdForEditor(
       courseId,
@@ -84,7 +84,7 @@ export class LessonController {
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() updateLessonDto: UpdateLessonDto,
   ) {
     return this.lessonService.update(
@@ -103,7 +103,7 @@ export class LessonController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.lessonService.delete(id, courseId, moduleId, userId);
   }
@@ -113,7 +113,7 @@ export class LessonController {
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
     @Param('lessonBlockId', ParseUUIDPipe) lessonBlockId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.progressService.completeTextBlock(
       userId,

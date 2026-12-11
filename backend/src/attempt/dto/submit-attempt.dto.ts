@@ -1,5 +1,4 @@
 import { ArrayNotEmpty, ArrayUnique, IsArray, IsDefined, IsObject, IsString, IsUUID, Matches, ValidateIf, ValidateNested, MaxLength, ArrayMaxSize } from 'class-validator';
-import type { ExerciseAnswer } from '../../exercise/interfaces/answer.interface.js';
 import { Type } from 'class-transformer';
 
 export class ExerciseAnswerDto {

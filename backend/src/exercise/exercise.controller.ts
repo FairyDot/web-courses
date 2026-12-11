@@ -12,12 +12,12 @@ import {
 } from '@nestjs/common';
 import { ExerciseService } from './exercise.service.js';
 import { Authorization } from '../auth/decorators/authorization.decorator.js';
-import { Authorizate } from '../auth/decorators/authorizate.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { Role } from '../generated/prisma/enums.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
-import { CreateExerciseDto } from './dto/create-exericse.dto.js';
-import { UpdateExerciseDto } from './dto/update-exericse.dto.js';
+import { CreateExerciseDto } from './dto/create-exercise.dto.js';
+import { UpdateExerciseDto } from './dto/update-exercise.dto.js';
 import { ExerciseOptionService } from './exercise-options.service.js';
 import { ExercisePathGuard } from './guards/exercise-path.guard.js';
 import { CreateOptionDto } from './dto/create-option.dto.js';
@@ -45,7 +45,7 @@ export class ExerciseController {
   getExerciseByIdForEditor(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('courseId', ParseUUIDPipe) courseId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.exerciseService.findForEditor(id, courseId, userId);
   }
@@ -57,7 +57,7 @@ export class ExerciseController {
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
     @Param('lessonBlockId', ParseUUIDPipe) lessonBlockId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() createExerciseDto: CreateExerciseDto,
   ) {
     return this.exerciseService.create(
@@ -78,7 +78,7 @@ export class ExerciseController {
     @Param('moduleId', ParseUUIDPipe) moduleId: string,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
     @Param('lessonBlockId', ParseUUIDPipe) lessonBlockId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() updateExerciseDto: UpdateExerciseDto,
   ) {
     return this.exerciseService.update(
@@ -97,7 +97,7 @@ export class ExerciseController {
   delete(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('courseId', ParseUUIDPipe) courseId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.exerciseService.delete(id, courseId, userId);
   }
@@ -116,7 +116,7 @@ export class ExerciseController {
       }),
     )
     createOptionDto: CreateOptionDto[],
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.exerciseOptionsService.saveOptions(
       exerciseId,
@@ -134,7 +134,7 @@ export class ExerciseController {
     @Param('exerciseId', ParseUUIDPipe) exerciseId: string,
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Body() updateOptionDto: UpdateOptionDto,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.exerciseOptionsService.update(
       id,
@@ -152,7 +152,7 @@ export class ExerciseController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('exerciseId', ParseUUIDPipe) exerciseId: string,
     @Param('courseId', ParseUUIDPipe) courseId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.exerciseOptionsService.delete(id, exerciseId, courseId, userId);
   }
@@ -174,7 +174,7 @@ export class ExerciseController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('exerciseId', ParseUUIDPipe) exerciseId: string,
     @Param('courseId', ParseUUIDPipe) courseId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.exerciseOptionsService.findOneEditor(
       courseId,

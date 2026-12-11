@@ -1,7 +1,7 @@
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 import { Trim } from '../../common/trim.decorator.js';
 
-export class LoginRequest {
+export class LoginDto {
   @Trim()
   @IsString({ message: 'Почта должна быть строкой' })
   @MaxLength(254, { message: 'Почта — максимум 254 символа' })

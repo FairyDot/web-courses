@@ -1,7 +1,7 @@
 import { IsEmail, IsString, Length, Matches, MaxLength, MinLength } from 'class-validator';
 import { Trim } from '../../common/trim.decorator.js';
 
-export class RegisterRequest {
+export class RegisterDto {
   @Trim()
   @IsString({ message: 'Имя должно быть строкой' })
   @Matches(/\S/, { message: 'Имя обязательно для заполнения' })

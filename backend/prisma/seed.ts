@@ -245,7 +245,7 @@ async function seedCards(tx: Tx, tagIds: Map<string, string>) {
       name: cardName(card, index),
       content: card.content,
       correctAnswer: card.correctAnswer,
-      TagId: { connect: { id: tagIds.get(cardTag(card.suit))! } },
+      tags: { connect: { id: tagIds.get(cardTag(card.suit))! } },
       ...(cardHasType ? { type: card.type } : {}),
     };
     const id = seedId(htmlCourse.id, `card/${card.key}`);

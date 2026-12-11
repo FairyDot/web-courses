@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { Exercise_Type } from '../generated/prisma/enums.js';
+import { ExerciseType } from '../generated/prisma/enums.js';
 
 // Варианты и ответы показываются ученику обычным текстом: картинки и ссылки
 // в них не работают. Код вроде <p> или <div> разрешён — это нормальный ответ
@@ -27,16 +27,16 @@ function ensureText(texts: string[]) {
 }
 
 export function validateExercise(
-  type: Exercise_Type,
+  type: ExerciseType,
   acceptedAnswers: string[],
 ) {
-  if (!Object.values(Exercise_Type).includes(type)) {
+  if (!Object.values(ExerciseType).includes(type)) {
     throw new BadRequestException('Проверка кода пока не поддерживается');
   }
-  if (type === Exercise_Type.TEXT_INPUT && !acceptedAnswers.length) {
+  if (type === ExerciseType.TEXT_INPUT && !acceptedAnswers.length) {
     throw new BadRequestException('Укажите хотя бы один допустимый ответ');
   }
-  if (type !== Exercise_Type.TEXT_INPUT && acceptedAnswers.length) {
+  if (type !== ExerciseType.TEXT_INPUT && acceptedAnswers.length) {
     throw new BadRequestException(
       'Текстовые ответы доступны только для TEXT_INPUT',
     );
@@ -45,12 +45,12 @@ export function validateExercise(
 }
 
 export function validateOptions(
-  type: Exercise_Type,
+  type: ExerciseType,
   options: { isValid: boolean; position: number; option: string }[],
 ) {
   if (
-    type !== Exercise_Type.SINGLE_CHOICE &&
-    type !== Exercise_Type.MULTIPLE_CHOICE
+    type !== ExerciseType.SINGLE_CHOICE &&
+    type !== ExerciseType.MULTIPLE_CHOICE
   ) {
     throw new BadRequestException(
       'Варианты доступны только для заданий с выбором',
@@ -69,12 +69,12 @@ export function validateOptions(
   }
   ensureText(options.map((option) => option.option));
   const correctCount = options.filter((option) => option.isValid).length;
-  if (type === Exercise_Type.SINGLE_CHOICE && correctCount !== 1) {
+  if (type === ExerciseType.SINGLE_CHOICE && correctCount !== 1) {
     throw new BadRequestException(
       'Для SINGLE_CHOICE нужен ровно один правильный вариант',
     );
   }
-  if (type === Exercise_Type.MULTIPLE_CHOICE && correctCount < 1) {
+  if (type === ExerciseType.MULTIPLE_CHOICE && correctCount < 1) {
     throw new BadRequestException(
       'Для MULTIPLE_CHOICE нужен хотя бы один правильный вариант',
     );

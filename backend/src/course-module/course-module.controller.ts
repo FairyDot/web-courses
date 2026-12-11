@@ -13,7 +13,7 @@ import { CourseModuleService } from './course-module.service.js';
 import { CreateCourseModuleDto } from './dto/create-course-module.dto.js';
 import { UpdateCourseModuleDto } from './dto/update-course-module.dto.js';
 import { Authorization } from '../auth/decorators/authorization.decorator.js';
-import { Authorizate } from '../auth/decorators/authorizate.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { Role } from '../generated/prisma/enums.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -29,7 +29,7 @@ export class CourseModuleController {
   create(
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Body() createCourseModuleDto: CreateCourseModuleDto,
-    @Authorizate('id') authorId: string,
+    @CurrentUser('id') authorId: string,
   ) {
     return this.courseModuleService.create(
       createCourseModuleDto,
@@ -62,7 +62,7 @@ export class CourseModuleController {
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateCourseModuleDto: UpdateCourseModuleDto,
-    @Authorizate('id') authorId: string,
+    @CurrentUser('id') authorId: string,
   ) {
     return this.courseModuleService.update(
       id,
@@ -78,7 +78,7 @@ export class CourseModuleController {
   remove(
     @Param('courseId', ParseUUIDPipe) courseId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') authorId: string,
+    @CurrentUser('id') authorId: string,
   ) {
     return this.courseModuleService.remove(id, authorId, courseId);
   }

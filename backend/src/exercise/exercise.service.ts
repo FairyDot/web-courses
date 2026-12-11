@@ -8,8 +8,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ExerciseAnswer } from './interfaces/answer.interface.js';
 import { CourseAccessService } from '../course/course-access.service.js';
 import { ExerciseStrategyFactory } from './factories/exercise-strategy.factory.js';
-import { CreateExerciseDto } from './dto/create-exericse.dto.js';
-import { UpdateExerciseDto } from './dto/update-exericse.dto.js';
+import { CreateExerciseDto } from './dto/create-exercise.dto.js';
+import { UpdateExerciseDto } from './dto/update-exercise.dto.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { validateExercise, validateOptions } from './exercise-rules.js';
 

@@ -13,10 +13,11 @@ import { CourseService } from './course.service.js';
 import { CreateCourseDto } from './dto/create-course.dto.js';
 import { UpdateCourseDto } from './dto/update-course.dto.js';
 import { Authorization } from '../auth/decorators/authorization.decorator.js';
-import { Authorizate } from '../auth/decorators/authorizate.decorator.js';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { Role } from '../generated/prisma/enums.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { CourseSubmitLimit } from '../common/rate-limit.js';
 import { CreateAchievementDto } from '../learning/dto/create-achievement.dto.js';
 import { UpdateAchievementDto } from '../learning/dto/update-achievement.dto.js';
 
@@ -29,7 +30,7 @@ export class CourseController {
   @Post()
   create(
     @Body() createCourseDto: CreateCourseDto,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.create(createCourseDto, userId);
   }
@@ -37,7 +38,7 @@ export class CourseController {
   @Roles(Role.AUTHOR, Role.ADMIN)
   @UseGuards(RolesGuard)
   @Get('mine')
-  getMineCourses(@Authorizate('id') userId: string) {
+  getMineCourses(@CurrentUser('id') userId: string) {
     return this.courseService.getMineCourses(userId);
   }
 
@@ -60,17 +61,18 @@ export class CourseController {
   @Get(':id/editor')
   getCourseForEditor(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.getCourseForEditor(id, userId);
   }
 
   @Roles(Role.AUTHOR, Role.ADMIN)
   @UseGuards(RolesGuard)
+  @CourseSubmitLimit()
   @Post(':id/submit-for-review')
   submitForReview(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.submitForReview(id, userId);
   }
@@ -80,7 +82,7 @@ export class CourseController {
   @Post(':id/revise')
   revise(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.revise(id, userId);
   }
@@ -90,7 +92,7 @@ export class CourseController {
   @Get(':id/stats')
   getStats(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.getStats(id, userId);
   }
@@ -100,7 +102,7 @@ export class CourseController {
   @Get(':id/achievements')
   achievements(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.courseAchievements(id, userId);
   }
@@ -110,7 +112,7 @@ export class CourseController {
   @Post(':id/achievements')
   createAchievement(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() dto: CreateAchievementDto,
   ) {
     return this.courseService.createAchievement(id, userId, dto);
@@ -122,7 +124,7 @@ export class CourseController {
   updateAchievement(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('achievementId', ParseUUIDPipe) achievementId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
     @Body() dto: UpdateAchievementDto,
   ) {
     return this.courseService.updateAchievement(id, achievementId, userId, dto);
@@ -134,16 +136,9 @@ export class CourseController {
   removeAchievement(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('achievementId', ParseUUIDPipe) achievementId: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.removeAchievement(id, achievementId, userId);
-  }
-
-  @Roles(Role.AUTHOR, Role.ADMIN, Role.USER)
-  @UseGuards(RolesGuard)
-  @Get()
-  findAll() {
-    return this.courseService.findAll();
   }
 
   @Roles(Role.AUTHOR, Role.ADMIN, Role.USER)
@@ -151,7 +146,7 @@ export class CourseController {
   @Get(':id')
   findOne(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.findOne(id, userId);
   }
@@ -162,7 +157,7 @@ export class CourseController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateCourseDto: UpdateCourseDto,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.update(id, updateCourseDto, userId);
   }
@@ -172,7 +167,7 @@ export class CourseController {
   @Delete(':id')
   remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @Authorizate('id') userId: string,
+    @CurrentUser('id') userId: string,
   ) {
     return this.courseService.remove(id, userId);
   }

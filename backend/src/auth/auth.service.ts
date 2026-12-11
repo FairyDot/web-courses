@@ -4,15 +4,14 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { UserService } from '../user/user.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { RegisterRequest } from './dto/register.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
 import { hash, verify } from 'argon2';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { isJwtPayload } from './interfaces/jwt.interface.js';
 import type { AuthorizedUser } from './interfaces/authorized-user.interface.js';
-import { LoginRequest } from './dto/login.dto.js';
+import { LoginDto } from './dto/login.dto.js';
 import type { CookieOptions, Request, Response } from 'express';
 import { isDev } from '../utils/is-dev.util.js';
 import ms, { type StringValue } from 'ms';
@@ -23,7 +22,6 @@ export class AuthService {
 
   private readonly COOKIE_DOMAIN: string | undefined;
   constructor(
-    private readonly userService: UserService,
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly jwtService: JwtService,
@@ -44,7 +42,7 @@ export class AuthService {
     return Math.floor(milliseconds / 1000);
   }
 
-  async register(res: Response, dto: RegisterRequest) {
+  async register(res: Response, dto: RegisterDto) {
     const { name, email, password } = dto;
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (user) throw new ConflictException('Такой пользователь уже существует');
@@ -82,7 +80,7 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
-  async login(res: Response, dto: LoginRequest) {
+  async login(res: Response, dto: LoginDto) {
     const { email, password } = dto;
     const user = await this.prisma.user.findUnique({
       where: { email },

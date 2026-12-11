@@ -71,7 +71,7 @@ export class ReviewService {
           },
         }),
         this.prisma.card.findMany({
-          where: { TagId: { some: { id: stat.tag.id } } },
+          where: { tags: { some: { id: stat.tag.id } } },
           take: 40,
           select: { id: true, name: true, content: true, type: true, correctAnswer: true },
         }),
@@ -161,7 +161,7 @@ export class ReviewService {
 
   async answerCard(userId: string, cardId: string, dto: ReviewCardDto) {
     const card = await this.prisma.card.findFirst({
-      where: { id: cardId, TagId: { some: { id: dto.tagId } } },
+      where: { id: cardId, tags: { some: { id: dto.tagId } } },
       select: { type: true, correctAnswer: true },
     });
     if (!card) throw new NotFoundException('Карточка для повторения не найдена');
