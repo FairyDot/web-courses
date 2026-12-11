@@ -134,26 +134,13 @@ export class ExerciseService {
         };
         const exercise = await tx.exercise.findFirst({
           where,
-          include: {
-            exerciseOptions: true,
-            _count: { select: { attempts: true } },
-          },
+          include: { exerciseOptions: true },
         });
         if (!exercise) throw new NotFoundException('Задание не найдено');
         const type = updateExerciseDto.type ?? exercise.type;
         const acceptedAnswers =
           updateExerciseDto.acceptedAnswers ?? exercise.acceptedAnswers;
         validateExercise(type, acceptedAnswers);
-        if (
-          exercise._count.attempts &&
-          (type !== exercise.type ||
-            JSON.stringify(acceptedAnswers) !==
-              JSON.stringify(exercise.acceptedAnswers))
-        ) {
-          throw new ConflictException(
-            'Нельзя менять ответы или тип задания с попытками',
-          );
-        }
         if (type === 'TEXT_INPUT' && exercise.exerciseOptions.length) {
           await tx.exerciseOption.deleteMany({ where: { exerciseId: id } });
         } else if (exercise.exerciseOptions.length) {

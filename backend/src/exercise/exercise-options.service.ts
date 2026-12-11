@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -27,17 +26,9 @@ export class ExerciseOptionService {
         id: exerciseId,
         lessonBlock: { lesson: { module: { courseId } } },
       },
-      include: {
-        exerciseOptions: true,
-        _count: { select: { attempts: true } },
-      },
+      include: { exerciseOptions: true },
     });
     if (!exercise) throw new NotFoundException('Задание не найдено');
-    if (exercise._count.attempts) {
-      throw new ConflictException(
-        'Нельзя менять варианты задания с попытками. Создайте новое задание',
-      );
-    }
     return exercise;
   }
 
