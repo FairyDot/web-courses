@@ -12,14 +12,6 @@ import { HINT_AFTER_FAILS } from '../learning/hint.js';
 
 type StoredAnswer = { option_id?: string; option_ids?: string[]; text?: string };
 
-const answerKey = (value: unknown) => {
-  const a = (value ?? {}) as StoredAnswer;
-  return JSON.stringify([
-    a.option_id ?? null,
-    a.option_ids ? [...a.option_ids].sort() : null,
-    a.text?.trim().toLocaleLowerCase() ?? null,
-  ]);
-};
 
 @Injectable()
 export class AttemptService {
@@ -63,8 +55,7 @@ export class AttemptService {
         });
         const previous = await tx.attempt.findFirst({
           where: { userId, exerciseId, status: 'FAILED' },
-          orderBy: { createdAt: 'desc' },
-          select: { answer: true },
+          select: { id: true },
         });
         const attempt = await tx.attempt.create({
           data: {
@@ -74,8 +65,10 @@ export class AttemptService {
             exerciseId,
           },
         });
-        const repeated = previous && answerKey(previous.answer) === answerKey(answer);
-        if (!isValid && !solved && !repeated && exercise.tags.length) {
+        // Тема получает ошибку только за первый неверный ответ в задании.
+        // Иначе, перебирая варианты по очереди, ученик набирал бы ошибку
+        // за каждый вариант.
+        if (!isValid && !solved && !previous && exercise.tags.length) {
           await this.tagStats.recordMistake(
             tx,
             userId,
