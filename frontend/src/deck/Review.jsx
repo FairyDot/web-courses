@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import Markdown from 'react-markdown';
 import { ArrowRight, Brain, Check, Eye, RotateCcw, X } from 'lucide-react';
 import { Api } from '../api/endpoints.js';
 import { useSession } from '../lib/session.jsx';
 import { PageHead, State, link, useData } from './common.jsx';
+import { Md } from './markdown.jsx';
 
 const rules = new Intl.PluralRules('ru');
 const counted = (n, one, few, many) =>
@@ -227,7 +227,7 @@ function ReviewCard({ item, onAnswered, onNext }) {
       </small>
       <h2>{ex.title}</h2>
       <div className="prose">
-        <Markdown>{ex.description}</Markdown>
+        <Md>{ex.description}</Md>
       </div>
       <form
         className="form"

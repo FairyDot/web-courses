@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Markdown from 'react-markdown';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -17,7 +16,6 @@ import {
   Eye,
   FileText,
   Heading2,
-  Image as ImageIcon,
   Info,
   List,
   ListChecks,
@@ -59,6 +57,7 @@ import { DeckBox } from './Study.jsx';
 import { moduleTech, techOf } from './tech.js';
 import { StudioAchievements } from './StudioAchievements.jsx';
 import { StudioStats } from './StudioStats.jsx';
+import { Md } from './markdown.jsx';
 import { DragHandle, moveItem, useDragSort } from './dragSort.jsx';
 
 const byPos = (a, b) => (a.position ?? 0) - (b.position ?? 0);
@@ -1113,7 +1112,6 @@ const TOOLS = [
   ['Код в строке', Code, '`', '`', 'код', false],
   ['Блок кода', SquareCode, '```html\n', '\n```', '<p>Пример</p>', true],
   ['Список', List, '- ', '', 'пункт', true],
-  ['Картинка', ImageIcon, '![', '](/illustrations/имя-файла.png)', 'что на картинке', true],
 ];
 
 function TextStep({ initial = '', title, onSave }) {
@@ -1169,7 +1167,7 @@ function TextStep({ initial = '', title, onSave }) {
             spellCheck
           />
           <div className="md-preview prose" aria-label="Предпросмотр">
-            {text.trim() ? <Markdown>{text}</Markdown> : <p className="muted">Здесь появится текст шага.</p>}
+            {text.trim() ? <Md>{text}</Md> : <p className="muted">Здесь появится текст шага.</p>}
           </div>
         </div>
       </div>
@@ -1277,7 +1275,6 @@ function MarkdownHelp() {
     ['```html … ```', 'блок кода на нескольких строках'],
     ['- пункт', 'список'],
     ['[текст](https://…)', 'ссылка'],
-    ['![описание](/illustrations/файл.png)', 'картинка из папки frontend/public'],
     ['> цитата', 'цитата или заметка'],
   ];
   return (
@@ -1688,7 +1685,7 @@ function Preview({ course, modules }) {
                     </>
                   ) : (
                     <div className="prose">
-                      <Markdown>{b.content}</Markdown>
+                      <Md>{b.content}</Md>
                     </div>
                   )}
                 </div>

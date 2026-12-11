@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Markdown from 'react-markdown';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +10,7 @@ import {
 import { Api } from '../api/endpoints.js';
 import { useSession } from '../lib/session.jsx';
 import { Empty, Form, PageHead, State, link, useData } from './common.jsx';
+import { Md } from './markdown.jsx';
 import { moduleTech, techOf } from './tech.js';
 import { announceAchievements } from './achievements.jsx';
 
@@ -573,7 +573,7 @@ function Exercise({ block, onPass, onFail }) {
     <>
       <h3 className="task-title">{ex.title}</h3>
       <div className="prose">
-        <Markdown>{ex.description}</Markdown>
+        <Md>{ex.description}</Md>
       </div>
       {hint ? (
         <details className="hint-box" open={fails === HINT_AFTER || undefined}>
@@ -861,7 +861,7 @@ function BlockDeck({ result, c, m, l, focus, card, next, techs, onChange }) {
             {b.type === 'TEXT' ? (
               <>
                 <div className="prose">
-                  <Markdown>{b.content}</Markdown>
+                  <Md>{b.content}</Md>
                 </div>
                 {!isDone && (
                   <Form
