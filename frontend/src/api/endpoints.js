@@ -87,9 +87,4 @@ export const Api = {
 
   submitAttempt: (exerciseId, exerciseAnswer) =>
     api('/attempts', { method: 'POST', body: { exerciseId, exerciseAnswer } }),
-
-  cards: () => api('/card'),
-  createCard: (body) => api('/card', { method: 'POST', body }),
-  updateCard: (id, body) => api(`/card/${id}`, { method: 'PATCH', body }),
-  deleteCard: (id) => api(`/card/${id}`, { method: 'DELETE' }),
 };

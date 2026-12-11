@@ -263,7 +263,7 @@ export function StudioList({ all = false }) {
                         <strong>{c.name}</strong>
                         <small>
                           {[
-                            all && c.user?.name,
+                            all && c.authorName,
                             c.updatedAt && 'изменён ' + date(c.updatedAt),
                             c.publishedAt &&
                               c.status !== 'PUBLISHED' &&
