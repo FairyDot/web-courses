@@ -9,6 +9,7 @@ import { theoryIssue } from '../course/course-readiness.js';
 import { GigaChatService } from './gigachat.service.js';
 import { COURSE_REVIEW_PROMPT } from './course-review.prompt.js';
 import { COURSE_TOPIC_PROMPT } from './course-topic.prompt.js';
+import { COURSE_ANSWERS_PROMPT } from './course-answers.prompt.js';
 import {
   CourseSchema,
   CourseReportSchema,
@@ -40,6 +41,34 @@ const TopicSchema = z.object({
 // Модель отвечает случайно, поэтому один кривой ответ не должен
 // отправлять курс обратно в черновик: спрашиваем ещё раз.
 const TOPIC_ATTEMPTS = 2;
+
+const AnswerCheckSchema = z.object({
+  exercises: z.array(
+    z.object({
+      id: z.string(),
+      // Для MULTIPLE_CHOICE модель часто отдаёт решение массивом вариантов.
+      solution: z
+        .union([z.string(), z.array(z.string())])
+        .nullish()
+        .transform((value) => (Array.isArray(value) ? value.join('; ') : (value ?? ''))),
+      correct: z.union([
+        z.boolean(),
+        z.enum(['true', 'false']).transform((value) => value === 'true'),
+      ]),
+      reason: z
+        .string()
+        .nullish()
+        .transform((value) => value ?? ''),
+    }),
+  ),
+});
+const ANSWER_ATTEMPTS = 2;
+// Низкая температура: модель должна решать задание одинаково от раза к разу.
+const ANSWER_TEMPERATURE = 0.1;
+// Теория нужна как контекст к заданиям, целиком урок не нужен.
+const ANSWER_MATERIAL_LIMIT = 6000;
+// Оценка курса, в котором нашлись неверные ответы, не выше этой.
+const WRONG_ANSWER_SCORE = 50;
 
 function parseJson(text: string): unknown {
   try {
@@ -121,6 +150,8 @@ export class CourseReviewService {
       };
     }
 
+    const answerIssues = await this.checkAnswers(course);
+
     const allowedEntities = this.entityKeys(course);
     const promptTokens = await this.gigaChat.countTokens([
       COURSE_REVIEW_PROMPT,
@@ -199,8 +230,17 @@ export class CourseReviewService {
       string,
       CourseReportResult['issues'][number]
     >();
-    for (const report of reports) {
+    // Если задание уже отмечено отдельной проверкой ответов, то же замечание
+    // из общей проверки только дублирует его другими словами.
+    const wrongAnswers = new Set(answerIssues.map((issue) => issue.entityId));
+    for (const report of [...reports, { issues: answerIssues }]) {
       for (const issue of report.issues) {
+        if (
+          report.issues !== answerIssues &&
+          issue.category === 'incorrect_exercise' &&
+          wrongAnswers.has(issue.entityId)
+        )
+          continue;
         const key = JSON.stringify([
           issue.entityType,
           issue.entityId,
@@ -213,11 +253,87 @@ export class CourseReviewService {
       }
     }
     const issues = [...uniqueIssues.values()];
+    const score = Math.min(...reports.map((report) => report.score));
     return {
       isValid: !issues.some((issue) => issue.severity === 'critical'),
-      score: Math.min(...reports.map((report) => report.score)),
+      score: answerIssues.length ? Math.min(score, WRONG_ANSWER_SCORE) : score,
       issues,
     };
+  }
+
+  // Проверка ответов по урокам: модель решает каждое задание сама и
+  // сравнивает с ответом автора. Неверный ответ всегда блокирует публикацию.
+  async checkAnswers(course: CourseDto): Promise<CourseReportResult['issues']> {
+    const issues: CourseReportResult['issues'] = [];
+    for (const module of course.modules) {
+      for (const lesson of module.lessons) {
+        const exercises = lesson.lessonBlocks.flatMap((block) =>
+          block.exercise ? [block.exercise] : [],
+        );
+        if (!exercises.length) continue;
+        const material = lesson.lessonBlocks
+          .filter((block) => block.type === 'TEXT')
+          .map((block) => block.content ?? '')
+          .join('\n\n')
+          .slice(0, ANSWER_MATERIAL_LIMIT);
+        const message = JSON.stringify({
+          lesson: lesson.name,
+          material,
+          exercises: exercises.map((exercise) => ({
+            id: exercise.id,
+            type: exercise.type,
+            title: exercise.title,
+            question: exercise.description,
+            explanation: exercise.explanation ?? undefined,
+            ...(exercise.type === 'TEXT_INPUT'
+              ? { acceptedAnswers: exercise.acceptedAnswers }
+              : {
+                  options: exercise.exerciseOptions.map((option) => ({
+                    text: option.option,
+                    markedCorrect: option.isValid,
+                  })),
+                }),
+          })),
+        });
+        const results = await this.askAnswers(message);
+        const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
+        for (const result of results) {
+          const exercise = byId.get(result.id);
+          if (!exercise || result.correct) continue;
+          const solution = result.solution.trim();
+          issues.push({
+            entityType: 'exercise',
+            entityId: exercise.id,
+            category: 'incorrect_exercise',
+            severity: 'critical',
+            reason:
+              `Урок «${lesson.name}», задание «${exercise.title}»: ` +
+              (result.reason.trim() || 'ответ автора не совпадает с решением нейросети.') +
+              (solution ? ` Решение нейросети: ${solution}.` : ''),
+          });
+        }
+      }
+    }
+    return issues;
+  }
+
+  private async askAnswers(message: string) {
+    for (let attempt = 1; ; attempt++) {
+      const text = await this.gigaChat.sendMessage(message, COURSE_ANSWERS_PROMPT, {
+        temperature: ANSWER_TEMPERATURE,
+      });
+      const parsed = AnswerCheckSchema.safeParse(parseJson(text));
+      if (parsed.success) return parsed.data.exercises;
+      const problems = parsed.error.issues
+        .slice(0, 3)
+        .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+        .join('; ');
+      this.logger.warn(
+        `Ответ о проверке заданий не прошёл схему (попытка ${attempt}): ${problems}; ${text.slice(0, 300)}`,
+      );
+      if (attempt >= ANSWER_ATTEMPTS)
+        throw new BadGatewayException('Ответ GigaChat о проверке заданий не соответствует схеме');
+    }
   }
 
   async prepareParts(

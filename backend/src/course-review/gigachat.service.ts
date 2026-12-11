@@ -168,7 +168,11 @@ export class GigaChatService {
     });
   }
 
-  async sendMessage(message: string, system: string): Promise<string> {
+  async sendMessage(
+    message: string,
+    system: string,
+    options: { temperature?: number } = {},
+  ): Promise<string> {
     if (!message.trim())
       throw new BadRequestException('Сообщение не должно быть пустым');
     const result = await this.apiRequest('chat/completions', {
@@ -178,6 +182,7 @@ export class GigaChatService {
       ],
       stream: false,
       max_tokens: this.responseTokens,
+      ...options,
     });
     const parsed = CompletionSchema.safeParse(result);
     if (!parsed.success)
