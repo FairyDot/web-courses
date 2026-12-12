@@ -11,7 +11,7 @@ export const rateLimitOptions: ThrottlerModuleOptions = {
   errorMessage: 'Слишком много запросов. Подождите минуту и попробуйте снова.',
 };
 
-// Вход и регистрация: защита от перебора паролей и массовой регистрации.
+// Вход: защита от перебора паролей.
 export const AuthAttemptLimit = () =>
   Throttle({ default: { ttl: MINUTE, limit: 5 } });
 

@@ -1,12 +1,10 @@
 import {
-  ConflictException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { RegisterDto } from './dto/register.dto.js';
-import { hash, verify } from 'argon2';
+import { verify } from 'argon2';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { isJwtPayload } from './interfaces/jwt.interface.js';
@@ -40,18 +38,6 @@ export class AuthService {
       throw new Error(key + ' должен задавать срок не менее одной секунды');
     }
     return Math.floor(milliseconds / 1000);
-  }
-
-  async register(res: Response, dto: RegisterDto) {
-    const { name, email, password } = dto;
-    const user = await this.prisma.user.findUnique({ where: { email } });
-    if (user) throw new ConflictException('Такой пользователь уже существует');
-    const passwordHash = await hash(password);
-
-    const newUser = await this.prisma.user.create({
-      data: { name, email, passwordHash },
-    });
-    return this.auth(res, newUser.id);
   }
 
   private auth(res: Response, id: string) {

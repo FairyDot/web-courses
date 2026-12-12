@@ -59,48 +59,23 @@ function Logo() {
   );
 }
 function Auth({ returnPath }) {
-  const session = useSession(),
-    [register, set] = useState(false);
+  const session = useSession();
   return (
     <div className="panel auth">
-      <h1>{register ? 'Регистрация' : 'Вход'}</h1>
-      <p className="muted">
-        {register
-          ? 'Аккаунт нужен, чтобы сохранять пройденные карты.'
-          : 'Продолжи с той карты, на которой остановился.'}
+      <h1>Вход</h1>
+      <p className="muted">Продолжи с той карты, на которой остановился.</p>
+      <p className="demo-note">
+        Регистрация закрыта: проект открыт только для демонстрации. Войти можно по выданному
+        тестовому аккаунту.
       </p>
-      {register && (
-        <p className="demo-note">
-          Демонстрационный учебный проект. Пожалуйста, не используйте реальные личные данные и
-          пароли от действующих сервисов — для тестирования достаточно вымышленного e-mail
-          (например, <code>user@example.com</code>).
-        </p>
-      )}
       <Form
-        key={String(register)}
-        label={register ? 'Создать аккаунт' : 'Войти'}
+        label="Войти"
         onSave={async (data) => {
-          if (register) {
-            data.name = data.name.trim();
-            if (data.name.length < 2) throw Error('Имя — от 2 до 24 символов.');
-          }
           data.email = data.email.trim();
-          await session.signIn(register ? 'register' : 'login', data);
+          await session.signIn(data);
           if (!returnPath) go('catalog');
         }}
       >
-        {register && (
-          <label>
-            Имя
-            <input
-              name="name"
-              minLength={2}
-              maxLength={24}
-              required
-              autoComplete="name"
-            />
-          </label>
-        )}
         <label>
           Почта
           <input type="email" name="email" autoComplete="email" maxLength={254} required />
@@ -113,13 +88,10 @@ function Auth({ returnPath }) {
             minLength={6}
             maxLength={128}
             required
-            autoComplete={register ? 'new-password' : 'current-password'}
+            autoComplete="current-password"
           />
         </label>
       </Form>
-      <button className="text-btn" onClick={() => set(!register)}>
-        {register ? 'Уже есть аккаунт? Войти' : 'Создать аккаунт'}
-      </button>
     </div>
   );
 }

@@ -43,7 +43,7 @@ export function SessionProvider({ children }) {
     isAuthor: user?.role === 'AUTHOR' || user?.role === 'ADMIN',
     isAdmin: user?.role === 'ADMIN',
     canEdit: (course) => Boolean(user && course && ['DRAFT', 'CHANGES_REQUESTED'].includes(course.status) && (user.role === 'ADMIN' || (user.role === 'AUTHOR' && course.authorId === user.id))),
-    async signIn(mode, body) { await apiSignIn(mode, body); await loadPersonal(); },
+    async signIn(body) { await apiSignIn(body); await loadPersonal(); },
     async signOut() { await apiSignOut(); setUser(null); setCourses(null); setReviewDue(0); setStatus('guest'); },
     async reloadProgress() { setCourses(await Api.progress()); },
     markBlock(lessonId, blockId) {

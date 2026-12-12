@@ -57,8 +57,8 @@ export async function api(path, options) {
   }
 }
 
-export async function signIn(mode, body) {
-  accessToken = tokenFrom(await request('/auth/' + mode, { method: 'POST', body }));
+export async function signIn(body) {
+  accessToken = tokenFrom(await request('/auth/login', { method: 'POST', body }));
 }
 
 export async function signOut() {

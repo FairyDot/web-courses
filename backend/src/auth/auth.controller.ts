@@ -1,6 +1,5 @@
 import { Controller, Body, Post, Res, Req, Get } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
-import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import type { Request, Response } from 'express';
 import { Authorization } from './decorators/authorization.decorator.js';
@@ -11,15 +10,6 @@ import { AuthAttemptLimit } from '../common/rate-limit.js';
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
-
-  @AuthAttemptLimit()
-  @Post('register')
-  async register(
-    @Res({ passthrough: true }) res: Response,
-    @Body() dto: RegisterDto,
-  ) {
-    return await this.authService.register(res, dto);
-  }
 
   @AuthAttemptLimit()
   @Post('login')
